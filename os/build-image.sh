@@ -183,6 +183,8 @@ PKG_FILE="${PROFILE_DIR}/packages-${ARCH}.txt"
 BASE_OVERLAYS=(
     "os/base/systemd/omeshd.service:/etc/systemd/system/omeshd.service"
     "os/base/systemd/omesh-swarm.service:/etc/systemd/system/omesh-swarm.service"
+    "os/base/systemd/omesh-first-boot-pin.service:/etc/systemd/user/omesh-first-boot-pin.service"
+    "os/base/first-boot-pin.sh:/usr/local/bin/omesh-first-boot-pin"
     "os/base/sysctl.d/90-omesh-quic.conf:/etc/sysctl.d/90-omesh-quic.conf"
     "os/base/NetworkManager/dispatcher.d/90-omesh-handoff:/etc/NetworkManager/dispatcher.d/90-omesh-handoff"
     "os/base/udev/rules.d/90-omesh-radios.rules:/etc/udev/rules.d/90-omesh-radios.rules"
@@ -394,6 +396,8 @@ print_manifest_json() {
     printf '  "systemd_enable": '
     print_json_array "${SYSTEMD_ENABLE[@]}"
     printf ',\n'
+    printf '  "default_pin": "12345678",\n'
+    printf '  "require_pin_change_on_first_boot": true,\n'
     printf '  "fstab": '
     print_json_array "${FSTAB_ENTRIES[@]}"
     printf ',\n'
@@ -414,6 +418,7 @@ print_manifest_text() {
     printf 'Boot Mode:      %s\n' "${BOOT_MODE}"
     printf 'Kernel:         %s\n' "${KERNEL_PKG}"
     printf 'Encrypt LUKS2:  %s\n' "$([[ "${ENCRYPT}" -eq 1 ]] && printf 'yes' || printf 'no')"
+    printf 'Default PIN:    12345678 (change prompted on first boot)\n'
     printf 'Output Image:   %s\n' "${IMAGE_FILE}"
     if [[ -n "${BOARD_CONF_REL}" ]]; then
         printf 'Board Config:   %s\n' "${BOARD_CONF_REL}"

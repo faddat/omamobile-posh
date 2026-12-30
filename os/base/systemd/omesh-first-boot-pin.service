@@ -1,0 +1,13 @@
+[Unit]
+Description=Omamobile First-Boot PIN Change Prompt
+Documentation=https://github.com/faddat/omamobile-posh
+After=graphical-session.target
+ConditionPathExists=/var/lib/omesh/first-boot-pin-pending
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/omesh-first-boot-pin --prompt
+RemainAfterExit=no
+
+[Install]
+WantedBy=graphical-session.target
