@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Declarative dual-flavor, dual-arch Omamobile OS Image Builder.
+# Declarative Omamobile-first OS Image Builder (Omarchy Mobile primary,
+# Phosh Mobile secondary) for ARM64 Pixels (Slot A = Omamobile, Slot B =
+# Protected Android) and ARM64/x86_64 VirtIO VMs.
 #
 # Usage:
 #   ./os/build-image.sh \
-#     --flavor <omarchy-mobile|phosh-mobile> \
+#     [--flavor <omarchy-mobile|phosh-mobile>] \
 #     --arch <aarch64|x86_64> \
 #     --target <vm|akita|komodo> \
 #     [--base <arch|manjaro>] \
@@ -12,16 +14,16 @@
 #     [--format <json|text>] \
 #     [--dry-run]
 #
-# In --dry-run mode, validates all arguments, board configs, package lists,
-# and overlay files, then prints the resolved build manifest without requiring
-# Linux root privileges or loop devices (fully testable on macOS and Linux).
+# In --dry-run mode, validates all arguments, board configs, UFS_RW active-slot
+# safety invariants, package lists, and overlay files, then prints the resolved
+# build manifest without requiring Linux root privileges or loop devices.
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-FLAVOR=""
+FLAVOR="omarchy-mobile"
 ARCH=""
 TARGET=""
 BASE=""
@@ -32,14 +34,15 @@ DRY_RUN=0
 
 usage() {
     cat <<'EOF'
-Usage: build-image.sh --flavor <omarchy-mobile|phosh-mobile> --arch <aarch64|x86_64> --target <vm|akita|komodo> [options]
+Usage: build-image.sh [--flavor <omarchy-mobile|phosh-mobile>] --arch <aarch64|x86_64> --target <vm|akita|komodo> [options]
 
 Required:
-  --flavor <omarchy-mobile|phosh-mobile>  Mobile desktop/shell flavor
   --arch <aarch64|x86_64>                 Target CPU architecture
   --target <vm|akita|komodo>              Hardware board or VirtIO VM target
 
 Optional:
+  --flavor <omarchy-mobile|phosh-mobile>  Mobile desktop/shell flavor
+                                          (default: omarchy-mobile — Hyprland + Quickshell + omesh)
   --base <arch|manjaro>                   Base distribution repositories
                                           (default: arch for omarchy-mobile & x86_64,
                                            manjaro for phosh-mobile on aarch64)
@@ -200,6 +203,12 @@ if [[ "${FLAVOR}" == "omarchy-mobile" ]]; then
         "os/profiles/omarchy-mobile/pacman-overlay.conf:/etc/pacman.d/omarchy-omamobile.conf"
         "os/profiles/omarchy-mobile/hypr/hyprland-mobile.conf:/etc/omarchy-mobile/hypr/hyprland-mobile.conf"
         "os/profiles/omarchy-mobile/quickshell/shell.qml:/etc/omarchy-mobile/quickshell/shell.qml"
+        "os/profiles/omarchy-mobile/quickshell/plugins/omamobile.omesh/plugin.json:/usr/share/omamobile/shell/plugins/omamobile.omesh/plugin.json"
+        "os/profiles/omarchy-mobile/quickshell/plugins/omamobile.omesh/OmeshService.qml:/usr/share/omamobile/shell/plugins/omamobile.omesh/OmeshService.qml"
+        "os/profiles/omarchy-mobile/quickshell/plugins/omamobile.omesh/BarPill.qml:/usr/share/omamobile/shell/plugins/omamobile.omesh/BarPill.qml"
+        "os/profiles/omarchy-mobile/quickshell/plugins/omamobile.omesh/QuickSettingsTile.qml:/usr/share/omamobile/shell/plugins/omamobile.omesh/QuickSettingsTile.qml"
+        "os/profiles/omarchy-mobile/quickshell/plugins/omamobile.omesh/HomeWidget.qml:/usr/share/omamobile/shell/plugins/omamobile.omesh/HomeWidget.qml"
+        "os/profiles/omarchy-mobile/bin/omamobile-omesh-ui:/usr/local/bin/omamobile-omesh-ui"
     )
 else
     PROFILE_OVERLAYS=(
@@ -241,16 +250,58 @@ add_pkg_once() {
     fi
 }
 
+# Validate a UFS_RW partition list against active/protected slot invariants.
+# Active slot 'a' forbids all *_b; active slot 'b' forbids all *_a.
+# Critical NV/firmware/bootloader/vbmeta/super partitions are ALWAYS forbidden.
+validate_ufs_rw_list() {
+    local active_slot="$1"
+    local protected_slot="$2"
+    local list_name="$3"
+    local list_val="$4"
+    local conf_rel="$5"
+
+    local part lower_part
+    for part in ${list_val}; do
+        lower_part="$(printf '%s' "${part}" | tr '[:upper:]' '[:lower:]')"
+
+        if [[ "${lower_part}" == *"_${protected_slot}" ]]; then
+            die "SAFETY VIOLATION: protected slot-${protected_slot} partition '${part}' in ${list_name} of ${conf_rel}"
+        fi
+
+        case "${lower_part}" in
+            vbmeta|vbmeta_*|modem|modem_*|radio|radio_*|\
+            efs|efs_*|sec_efs|sec_efs_*|persist|persist_*|\
+            devinfo|devinfo_*|\
+            abl|abl_*|bl|bl*|pbl|pbl_*|xbl|xbl_*|\
+            gsa|gsa_*|tzsw|tzsw_*|ldfw|ldfw_*|pvmfw|pvmfw_*|\
+            trusty_*|super|super_*|metadata|misc|frp|fsg|fsc|modemst1|modemst2|\
+            system|system_*|product|product_*|odm|odm_*|vendor|vendor_dlkm*|system_dlkm*|system_ext*)
+                die "SAFETY VIOLATION: forbidden critical partition '${part}' in ${list_name} of ${conf_rel}"
+                ;;
+            "boot_${active_slot}"|"init_boot_${active_slot}"|"vendor_boot_${active_slot}"|\
+            "vendor_kernel_boot_${active_slot}"|"dtbo_${active_slot}"|userdata)
+                ;;
+            boot|boot_*|init_boot|init_boot_*|vendor_boot|vendor_boot_*|\
+            vendor_kernel_boot|vendor_kernel_boot_*|dtbo|dtbo_*|vendor_*)
+                die "SAFETY VIOLATION: invalid/unslotted boot partition '${part}' in ${list_name} of ${conf_rel}"
+                ;;
+        esac
+    done
+}
+
 # ---------------------------------------------------------------------------
 # 3. Resolve target-specific boot, kernel, fstab, and board configuration
 # ---------------------------------------------------------------------------
 BOOT_MODE=""
+BOOT_SLOT_STR=""
+PROTECTED_SLOT_STR=""
 KERNEL_PKG=""
 BOARD_CONF_REL=""
 BOARD_NAME=""
 SOC_NAME=""
 BOOT_IMAGES_STR=""
 UFS_RW_STR=""
+UFS_RW_NON_DESTRUCTIVE_STR=""
 KERNEL_DTB_STR=""
 KERNEL_CMDLINE_STR=""
 AVF_CONFIG_STR=""
@@ -292,20 +343,34 @@ else
     [[ "${BOARD_ARCH:-}" == "${ARCH}" ]] || die "Board arch '${BOARD_ARCH:-}' does not match --arch '${ARCH}'"
     [[ -n "${UFS_RW:-}" ]] || die "UFS_RW allowlist is empty in ${BOARD_CONF_REL}"
 
-    # Enforce fail-closed UFS_RW check at image build time too.
-    for part in ${UFS_RW}; do
-        lower_part="$(printf '%s' "${part}" | tr '[:upper:]' '[:lower:]')"
-        if [[ "${lower_part}" == *_a ]] || [[ "${lower_part}" =~ ^(boot|init_boot|vendor_boot|vendor_kernel_boot|dtbo|vbmeta|modem|radio|efs|sec_efs|persist|abl|bl1|bl2|pbl|gsa|tzsw|ldfw|pvmfw|super|metadata|misc) ]]; then
-            die "SAFETY VIOLATION: forbidden partition '${part}' in UFS_RW of ${BOARD_CONF_REL}"
-        fi
-    done
+    ACTIVE_SLOT="$(printf '%s' "${BOOT_SLOT:-a}" | tr '[:upper:]' '[:lower:]')"
+    case "${ACTIVE_SLOT}" in
+        a)
+            PROTECTED_SLOT="b"
+            ;;
+        b)
+            PROTECTED_SLOT="a"
+            ;;
+        *)
+            die "Invalid BOOT_SLOT '${BOOT_SLOT:-}' in ${BOARD_CONF_REL} (expected 'a' or 'b')"
+            ;;
+    esac
 
-    BOOT_MODE="${BOOT_METHOD:-android-v4}-slot-${BOOT_SLOT:-b}"
+    # Enforce fail-closed UFS_RW active-slot safety check at image build time too.
+    validate_ufs_rw_list "${ACTIVE_SLOT}" "${PROTECTED_SLOT}" "UFS_RW" "${UFS_RW}" "${BOARD_CONF_REL}"
+    if [[ -n "${UFS_RW_NON_DESTRUCTIVE:-}" ]]; then
+        validate_ufs_rw_list "${ACTIVE_SLOT}" "${PROTECTED_SLOT}" "UFS_RW_NON_DESTRUCTIVE" "${UFS_RW_NON_DESTRUCTIVE}" "${BOARD_CONF_REL}"
+    fi
+
+    BOOT_SLOT_STR="${ACTIVE_SLOT}"
+    PROTECTED_SLOT_STR="${PROTECTED_SLOT}"
+    BOOT_MODE="${BOOT_METHOD:-android-v4}-slot-${ACTIVE_SLOT}"
     KERNEL_PKG="linux-omamobile"
     add_pkg_once "${KERNEL_PKG}"
 
     BOOT_IMAGES_STR="${BOOT_IMAGES:-}"
     UFS_RW_STR="${UFS_RW:-}"
+    UFS_RW_NON_DESTRUCTIVE_STR="${UFS_RW_NON_DESTRUCTIVE:-}"
     KERNEL_DTB_STR="${KERNEL_DTB:-}"
     KERNEL_CMDLINE_STR="${KERNEL_CMDLINE:-}"
     AVF_CONFIG_STR="${AVF_CONFIG:-}"
@@ -313,6 +378,11 @@ else
     BOARD_OVERLAYS=(
         "boards/common/initramfs-ufs-guard.sh:/etc/initcpio/hooks/omamobile-ufs-guard"
     )
+    if [[ -f "${REPO_ROOT}/boards/${TARGET}/modprobe-clk-acpm.conf" ]]; then
+        BOARD_OVERLAYS+=(
+            "boards/${TARGET}/modprobe-clk-acpm.conf:/usr/lib/modprobe.d/omamobile-${TARGET}-clk-acpm.conf"
+        )
+    fi
 
     FSTAB_ENTRIES=(
         "LABEL=OMAMOBILE_ROOT / ext4 defaults,noatime,errors=remount-ro 0 1"
@@ -383,12 +453,15 @@ print_manifest_json() {
     printf '  "board_name": "%s",\n' "$(json_escape "${BOARD_NAME}")"
     printf '  "soc": "%s",\n' "$(json_escape "${SOC_NAME}")"
     printf '  "boot_mode": "%s",\n' "$(json_escape "${BOOT_MODE}")"
+    printf '  "boot_slot": "%s",\n' "$(json_escape "${BOOT_SLOT_STR}")"
+    printf '  "protected_slot": "%s",\n' "$(json_escape "${PROTECTED_SLOT_STR}")"
     printf '  "kernel_package": "%s",\n' "$(json_escape "${KERNEL_PKG}")"
     printf '  "kernel_dtb": "%s",\n' "$(json_escape "${KERNEL_DTB_STR}")"
     printf '  "kernel_cmdline": "%s",\n' "$(json_escape "${KERNEL_CMDLINE_STR}")"
     printf '  "board_config": "%s",\n' "$(json_escape "${BOARD_CONF_REL}")"
     printf '  "boot_images": "%s",\n' "$(json_escape "${BOOT_IMAGES_STR}")"
     printf '  "ufs_rw_allowlist": "%s",\n' "$(json_escape "${UFS_RW_STR}")"
+    printf '  "ufs_rw_non_destructive": "%s",\n' "$(json_escape "${UFS_RW_NON_DESTRUCTIVE_STR}")"
     printf '  "avf_config": "%s",\n' "$(json_escape "${AVF_CONFIG_STR}")"
     printf '  "pacman_overlay": "%s",\n' "$(json_escape "${PACMAN_OVERLAY}")"
     printf '  "encrypt_luks2": %s,\n' "${encrypt_bool}"
@@ -416,6 +489,9 @@ print_manifest_text() {
     printf 'Arch:           %s\n' "${ARCH}"
     printf 'Target:         %s (%s)\n' "${TARGET}" "${BOARD_NAME}"
     printf 'Boot Mode:      %s\n' "${BOOT_MODE}"
+    if [[ -n "${BOOT_SLOT_STR}" ]]; then
+        printf 'Active Slot:    %s (protected stock Android slot: %s)\n' "${BOOT_SLOT_STR}" "${PROTECTED_SLOT_STR}"
+    fi
     printf 'Kernel:         %s\n' "${KERNEL_PKG}"
     printf 'Encrypt LUKS2:  %s\n' "$([[ "${ENCRYPT}" -eq 1 ]] && printf 'yes' || printf 'no')"
     printf 'Default PIN:    12345678 (change prompted on first boot)\n'
@@ -424,6 +500,9 @@ print_manifest_text() {
         printf 'Board Config:   %s\n' "${BOARD_CONF_REL}"
         printf 'Boot Images:    %s\n' "${BOOT_IMAGES_STR}"
         printf 'UFS RW Guard:   %s\n' "${UFS_RW_STR}"
+        if [[ -n "${UFS_RW_NON_DESTRUCTIVE_STR}" ]]; then
+            printf 'UFS RW RAM-Only:%s\n' " ${UFS_RW_NON_DESTRUCTIVE_STR}"
+        fi
         printf 'Kernel DTB:     %s\n' "${KERNEL_DTB_STR}"
     fi
     printf 'Packages (%d):  %s\n' "${#PACKAGES[@]}" "${PACKAGES[*]}"
@@ -526,11 +605,16 @@ for mapping in "${all_overlays[@]}"; do
         "${REPO_ROOT}/${src_rel}" "${dst_abs}"
 done
 
-# Write fail-closed UFS allowlist for physical Pixel boards
+# Write fail-closed UFS allowlist and protected slot marker for physical Pixel boards
 if [[ -n "${UFS_RW_STR}" ]]; then
     mkdir -p "${WORK_MNT}/etc"
     printf '%s\n' ${UFS_RW_STR} > "${WORK_MNT}/etc/omamobile-ufs-rw"
     chmod 0644 "${WORK_MNT}/etc/omamobile-ufs-rw"
+fi
+if [[ -n "${PROTECTED_SLOT_STR}" ]]; then
+    mkdir -p "${WORK_MNT}/etc"
+    printf '%s\n' "${PROTECTED_SLOT_STR}" > "${WORK_MNT}/etc/omamobile-protected-slot"
+    chmod 0644 "${WORK_MNT}/etc/omamobile-protected-slot"
 fi
 
 # Write fstab

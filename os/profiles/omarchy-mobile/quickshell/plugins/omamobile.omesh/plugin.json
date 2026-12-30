@@ -1,0 +1,35 @@
+{
+  "schemaVersion": 1,
+  "id": "omamobile.omesh",
+  "name": "Omamobile Mesh",
+  "version": "0.2.0",
+  "author": "Omamobile",
+  "license": "MIT",
+  "description": "Live encrypted mesh transport status pill, quick-settings privacy & swarm control card, and home screen card for Omamobile's omesh daemon.",
+  "kinds": [
+    "bar-widget",
+    "quicksettings-tile",
+    "home-widget"
+  ],
+  "surfaces": {
+    "service": "OmeshService.qml",
+    "bar": "BarPill.qml",
+    "quicksettings": "QuickSettingsTile.qml",
+    "home": "HomeWidget.qml"
+  },
+  "entryPoints": {
+    "service": "OmeshService.qml",
+    "barWidget": "BarPill.qml",
+    "quickSettingsTile": "QuickSettingsTile.qml",
+    "homeWidget": "HomeWidget.qml"
+  },
+  "capabilities": [
+    "commands",
+    "network"
+  ],
+  "config": {
+    "socket": "/run/omesh/meshd.sock",
+    "uiUrl": "http://127.0.0.1:7474",
+    "pollIntervalMs": 3000
+  }
+}

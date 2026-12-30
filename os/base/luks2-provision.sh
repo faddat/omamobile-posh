@@ -127,8 +127,8 @@ check_protected_path() {
             ;;
     esac
 
-    if [[ "${base}" =~ (_a$|^boot|^init_boot|^vendor_boot|^vendor_kernel_boot|^dtbo|^vbmeta|^modem|^radio|^efs|^persist|^abl|^bl1|^bl2|^pbl|^gsa|^tzsw|^ldfw|^pvmfw|^super$|^metadata$|^misc$) ]]; then
-        die "Refusing protected Android/Slot-A/firmware/radio partition: ${target}"
+    if [[ "${base}" =~ (_a$|_b$|^boot|^init_boot|^vendor_boot|^vendor_kernel_boot|^dtbo|^vbmeta|^modem|^radio|^efs|^persist|^devinfo|^abl|^bl|^pbl|^xbl|^gsa|^tzsw|^ldfw|^pvmfw|^super$|^metadata$|^misc$) ]]; then
+        die "Refusing protected Android/slot/firmware/radio partition: ${target}"
     fi
 }
 

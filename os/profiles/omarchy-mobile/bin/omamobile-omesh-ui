@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Launch the Omamobile Mesh Web UI (`http://127.0.0.1:7474`) in native Wayland
+# mobile app mode.
+#
+# Preference order:
+#   1. chromium --ozone-platform=wayland --app=<url>
+#   2. google-chrome-stable --ozone-platform=wayland --app=<url>
+#   3. WEBKIT_DISABLE_COMPOSITING_MODE=1 epiphany <url>
+#   4. xdg-open <url>
+
+set -euo pipefail
+
+URL="${OMESH_UI_URL:-http://127.0.0.1:7474}"
+DRY_RUN=0
+
+usage() {
+    cat <<'EOF'
+Usage: omamobile-omesh-ui [options]
+
+Options:
+  --drop         Open directly to the File Drop view (#drop)
+  --url <url>    Override target URL (default: http://127.0.0.1:7474)
+  --dry-run      Print the resolved Wayland launch command without executing
+  -h, --help     Show this help message
+EOF
+}
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --drop)
+            URL="${URL%/}/#drop"
+            shift
+            ;;
+        --url)
+            if [[ $# -lt 2 ]]; then
+                printf 'ERROR: --url requires an argument\n' >&2
+                exit 1
+            fi
+            URL="$2"
+            shift 2
+            ;;
+        --dry-run)
+            DRY_RUN=1
+            shift
+            ;;
+        -h|--help)
+            usage
+            exit 0
+            ;;
+        *)
+            printf 'ERROR: unknown argument: %s\n' "$1" >&2
+            exit 1
+            ;;
+    esac
+done
+
+run_or_print() {
+    if [[ "${DRY_RUN}" -eq 1 ]]; then
+        printf '[dry-run]'
+        printf ' %q' "$@"
+        printf '\n'
+        exit 0
+    fi
+    exec "$@"
+}
+
+if command -v chromium >/dev/null 2>&1; then
+    run_or_print chromium --ozone-platform=wayland --app="${URL}"
+elif command -v google-chrome-stable >/dev/null 2>&1; then
+    run_or_print google-chrome-stable --ozone-platform=wayland --app="${URL}"
+elif command -v epiphany >/dev/null 2>&1; then
+    if [[ "${DRY_RUN}" -eq 1 ]]; then
+        printf '[dry-run] WEBKIT_DISABLE_COMPOSITING_MODE=1 epiphany %q\n' "${URL}"
+        exit 0
+    fi
+    export WEBKIT_DISABLE_COMPOSITING_MODE=1
+    exec epiphany "${URL}"
+elif command -v xdg-open >/dev/null 2>&1; then
+    run_or_print xdg-open "${URL}"
+else
+    if [[ "${DRY_RUN}" -eq 1 ]]; then
+        printf '[dry-run] xdg-open %q\n' "${URL}"
+        exit 0
+    fi
+    printf 'ERROR: no supported Wayland browser (chromium, google-chrome-stable, epiphany, or xdg-open) found\n' >&2
+    exit 1
+fi
