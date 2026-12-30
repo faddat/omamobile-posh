@@ -1,0 +1,60 @@
+# Omarchy Mobile (x86_64 — QEMU/KVM VirtIO VM development & testing)
+# Base Arch Linux + pkgs.omarchy.org + pkgs.omamobile.org
+
+# Core system & networking
+base
+systemd
+linux
+networkmanager
+iwd
+bluez
+bluez-utils
+openssh
+cryptsetup
+fscrypt
+sudo
+polkit
+dbus-broker
+efibootmgr
+grub
+
+# Wayland compositor & mobile shell (Omarchy / Omamobile)
+hyprland
+quickshell
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+squeekboard
+wvkbd
+hyprlock
+hypridle
+wl-clipboard
+grim
+slurp
+mako
+
+# Graphics & VirtIO GPU acceleration
+mesa
+vulkan-virtio
+vulkan-icd-loader
+wayland
+qt6-wayland
+
+# Audio & multimedia
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Mobile apps & Omarchy aesthetic
+ghostty
+nautilus
+firefox
+omarchy-themes
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+
+# Omamobile encrypted mesh & swarm daemon
+omesh
+curl
+jq

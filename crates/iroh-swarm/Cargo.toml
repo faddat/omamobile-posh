@@ -1,0 +1,22 @@
+[package]
+name = "iroh-swarm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Zero-knowledge blind store-and-forward mailbox protocol over Iroh QUIC"
+
+[dependencies]
+base64.workspace = true
+blake3.workspace = true
+curve25519-dalek.workspace = true
+ed25519-dalek.workspace = true
+getrandom.workspace = true
+iroh.workspace = true
+iroh-vault.workspace = true
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+zeroize.workspace = true

@@ -1,0 +1,6 @@
+# Allow local logged-in users (uaccess) access to USB-serial LoRa / Meshtastic
+# / TNC adapters for Omamobile non-IP mesh transport bridges.
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", TAG+="uaccess", MODE="0660"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="55d4", TAG+="uaccess", MODE="0660"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="239a", TAG+="uaccess", MODE="0660"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", TAG+="uaccess", MODE="0660"

@@ -1,0 +1,20 @@
+[Unit]
+Description=Omamobile Mesh User Session & Phosh Desktop Notifications
+Documentation=https://github.com/faddat/omamobile-posh
+PartOf=graphical-session.target
+After=graphical-session.target phosh.service dbus.socket
+Wants=dbus.socket
+
+[Service]
+Type=simple
+Environment=OMESH_SOCKET=/run/omesh/meshd.sock
+ExecStart=/usr/bin/omesh session --socket /run/omesh/meshd.sock --notify-dbus
+Restart=on-failure
+RestartSec=3
+
+# Session hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,3397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0e11">
+<title>Omamobile Mesh — Session-Grade P2P Chat &amp; File Drop</title>
+<style>
+  :root {
+    --bg-canvas: #0b0e11;
+    --bg-sidebar: #12171e;
+    --bg-elevated: #19202a;
+    --bg-hover: #202937;
+    --bg-active: #1b2824;
+    --border: #263040;
+    --border-subtle: #1d2532;
+    --accent: #00f782;
+    --accent-hover: #00c96a;
+    --accent-dim: rgba(0, 247, 130, 0.12);
+    --accent-glow: rgba(0, 247, 130, 0.24);
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.14);
+    --cyan: #38bdf8;
+    --cyan-dim: rgba(56, 189, 248, 0.14);
+    --purple: #a855f7;
+    --purple-dim: rgba(168, 85, 247, 0.15);
+    --danger: #ef4444;
+    --danger-dim: rgba(239, 68, 68, 0.14);
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+    --radius-pill: 999px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, Consolas, Monaco, monospace;
+    --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.55);
+    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.35);
+    --sidebar-w: 336px;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    height: 100dvh;
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button, input, textarea, select {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #263040;
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #36455c;
+  }
+
+  /* Layout Shell */
+  .app-shell {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    background: var(--bg-canvas);
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .sidebar {
+    width: var(--sidebar-w);
+    min-width: var(--sidebar-w);
+    max-width: var(--sidebar-w);
+    height: 100%;
+    background: var(--bg-sidebar);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 2;
+  }
+
+  .workspace {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    background: var(--bg-canvas);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Sidebar Header / Identity Pill */
+  .sidebar-header {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--border-subtle);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .identity-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  .avatar {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.03em;
+    background: linear-gradient(135deg, #16302a, #0e2228);
+    color: var(--accent);
+    border: 1px solid rgba(0, 247, 130, 0.35);
+    position: relative;
+    user-select: none;
+  }
+
+  .avatar.sm {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    font-size: 12px;
+  }
+
+  .status-dot {
+    position: absolute;
+    right: -1px;
+    bottom: -1px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg-elevated);
+    box-shadow: 0 0 8px var(--accent-glow);
+  }
+
+  .status-dot.offline {
+    background: var(--amber);
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.4);
+  }
+
+  .identity-meta {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .identity-name {
+    font-weight: 650;
+    font-size: 14px;
+    color: var(--text-primary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .identity-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    border-radius: var(--radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    background: transparent;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .icon-btn:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .icon-btn.accent {
+    color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .icon-btn.accent:hover {
+    background: rgba(0, 247, 130, 0.22);
+  }
+
+  /* Segmented Tabs */
+  .tab-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    background: var(--bg-canvas);
+    padding: 3px;
+    border-radius: 10px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 6px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover {
+    color: var(--text-primary);
+  }
+
+  .tab-btn.active {
+    background: var(--bg-elevated);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(0, 247, 130, 0.22);
+  }
+
+  .tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: #06130c;
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  /* Sidebar Body */
+  .sidebar-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tab-panel {
+    display: none;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .tab-panel.active {
+    display: flex;
+  }
+
+  .row-actions {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .search-input {
+    flex: 1;
+    min-width: 0;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+    transition: border-color 0.15s ease;
+  }
+
+  .search-input:focus {
+    border-color: var(--accent);
+  }
+
+  .search-input::placeholder {
+    color: var(--text-muted);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #06130c;
+    box-shadow: 0 0 18px rgba(0, 247, 130, 0.18);
+  }
+
+  .btn-primary:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover:not(:disabled) {
+    background: var(--bg-hover);
+    border-color: #36455c;
+  }
+
+  .btn-danger {
+    background: var(--danger-dim);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.35);
+  }
+
+  .btn-danger:hover:not(:disabled) {
+    background: rgba(239, 68, 68, 0.24);
+  }
+
+  .btn-sm {
+    padding: 5px 9px;
+    font-size: 12px;
+  }
+
+  .section-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 2px 0;
+  }
+
+  /* LAN Discovery Chips */
+  .lan-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .lan-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--cyan-dim);
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    color: #bae6fd;
+    font-size: 12px;
+    font-weight: 600;
+    transition: all 0.14s ease;
+    max-width: 100%;
+  }
+
+  .lan-chip:hover {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: var(--cyan);
+  }
+
+  .lan-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Contacts List */
+  .contact-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .contact-item {
+    width: 100%;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px;
+    border-radius: var(--radius-md);
+    border: 1px solid transparent;
+    background: transparent;
+    transition: all 0.14s ease;
+  }
+
+  .contact-item:hover {
+    background: var(--bg-elevated);
+  }
+
+  .contact-item.active {
+    background: var(--bg-active);
+    border-color: rgba(0, 247, 130, 0.32);
+  }
+
+  .contact-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+
+  .contact-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .contact-name {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .contact-name-text {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .contact-time {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .contact-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .contact-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .unread-badge {
+    min-width: 19px;
+    height: 19px;
+    padding: 0 6px;
+    border-radius: var(--radius-pill);
+    background: var(--accent);
+    color: #06130c;
+    font-size: 11px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Transport Pills */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 7px;
+    border-radius: var(--radius-pill);
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    border: 1px solid transparent;
+  }
+
+  .pill-lan {
+    background: var(--cyan-dim);
+    color: var(--cyan);
+    border-color: rgba(56, 189, 248, 0.28);
+  }
+
+  .pill-relay {
+    background: var(--purple-dim);
+    color: #c084fc;
+    border-color: rgba(168, 85, 247, 0.3);
+  }
+
+  .pill-swarm {
+    background: var(--amber-dim);
+    color: var(--amber);
+    border-color: rgba(245, 158, 11, 0.3);
+  }
+
+  .pill-emerald {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border-color: rgba(0, 247, 130, 0.3);
+  }
+
+  .pill-muted {
+    background: rgba(100, 116, 139, 0.14);
+    color: var(--text-secondary);
+    border-color: rgba(100, 116, 139, 0.25);
+  }
+
+  .pill-danger {
+    background: var(--danger-dim);
+    color: #fca5a5;
+    border-color: rgba(239, 68, 68, 0.32);
+  }
+
+  /* Cards inside File Drops & Swarm Tabs */
+  .card {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .dropzone {
+    border: 1.5px dashed var(--border);
+    border-radius: var(--radius-md);
+    padding: 18px 12px;
+    text-align: center;
+    background: rgba(11, 14, 17, 0.55);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dropzone:hover, .dropzone.dragover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .dropzone-title {
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--text-primary);
+  }
+
+  .dropzone-sub {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .item-row {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .item-row-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .item-name {
+    font-weight: 600;
+    font-size: 12.5px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .item-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Segmented Policy Toggle */
+  .policy-toggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    background: var(--bg-canvas);
+    padding: 3px;
+    border-radius: 9px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .policy-btn {
+    padding: 7px 8px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-align: center;
+    transition: all 0.14s ease;
+  }
+
+  .policy-btn.active {
+    background: var(--bg-elevated);
+    color: var(--accent);
+    box-shadow: inset 0 0 0 1px rgba(0, 247, 130, 0.28);
+  }
+
+  .policy-btn.active.relay-mode {
+    color: #c084fc;
+    box-shadow: inset 0 0 0 1px rgba(168, 85, 247, 0.35);
+  }
+
+  /* Transport Cards */
+  .transport-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .transport-card {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .transport-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .transport-name {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 600;
+    font-size: 12.5px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .dot-green {
+    background: var(--accent);
+    box-shadow: 0 0 7px var(--accent-glow);
+  }
+
+  .dot-amber {
+    background: var(--amber);
+    box-shadow: 0 0 7px rgba(245, 158, 11, 0.35);
+  }
+
+  .dot-gray {
+    background: #475569;
+  }
+
+  .transport-detail {
+    font-size: 11.5px;
+    color: var(--text-secondary);
+    word-break: break-word;
+  }
+
+  .transport-error {
+    font-size: 11px;
+    color: #fca5a5;
+    font-family: var(--font-mono);
+    word-break: break-word;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+
+  .stat-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-sm);
+    padding: 8px;
+    text-align: center;
+  }
+
+  .stat-val {
+    font-family: var(--font-mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .stat-lbl {
+    font-size: 10.5px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Empty Workspace */
+  .empty-workspace {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+    background:
+      radial-gradient(600px circle at 50% 25%, rgba(0, 247, 130, 0.06), transparent 65%),
+      var(--bg-canvas);
+  }
+
+  .welcome-card {
+    max-width: 440px;
+    width: 100%;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 28px 24px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .brand-mark {
+    width: 56px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--accent-dim);
+    border: 1px solid rgba(0, 247, 130, 0.35);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 32px rgba(0, 247, 130, 0.14);
+  }
+
+  .welcome-card h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .welcome-card p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--text-secondary);
+    line-height: 1.55;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  /* Chat View */
+  .chat-view {
+    display: none;
+    flex-direction: column;
+    height: 100%;
+    position: relative;
+  }
+
+  .chat-view.active {
+    display: flex;
+  }
+
+  .chat-header {
+    padding: 12px 16px;
+    background: var(--bg-sidebar);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 62px;
+  }
+
+  .chat-header-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .mobile-back-btn {
+    display: none;
+  }
+
+  .chat-peer-meta {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .chat-peer-name {
+    font-weight: 700;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .chat-peer-sub {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .messages-wrap {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    position: relative;
+  }
+
+  .messages-empty {
+    margin: auto;
+    text-align: center;
+    max-width: 340px;
+    color: var(--text-secondary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    padding: 20px;
+  }
+
+  .msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: min(76%, 560px);
+    gap: 3px;
+  }
+
+  .msg-row.outgoing {
+    align-self: flex-end;
+    align-items: flex-end;
+  }
+
+  .msg-row.incoming {
+    align-self: flex-start;
+    align-items: flex-start;
+  }
+
+  .bubble {
+    padding: 10px 13px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.48;
+    word-break: break-word;
+    white-space: pre-wrap;
+    border: 1px solid transparent;
+  }
+
+  .msg-row.outgoing .bubble {
+    background: linear-gradient(155deg, rgba(0, 247, 130, 0.17), rgba(0, 201, 106, 0.11));
+    border-color: rgba(0, 247, 130, 0.28);
+    color: var(--text-primary);
+    border-bottom-right-radius: 5px;
+  }
+
+  .msg-row.incoming .bubble {
+    background: var(--bg-elevated);
+    border-color: var(--border);
+    color: var(--text-primary);
+    border-bottom-left-radius: 5px;
+  }
+
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 0 4px;
+  }
+
+  .status-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    font-weight: 600;
+  }
+
+  .status-queued, .status-swarm_stored { color: var(--amber); }
+  .status-delivered { color: var(--text-secondary); }
+  .status-read { color: var(--accent); }
+  .status-failed { color: var(--danger); }
+
+  /* Inline File Card */
+  .file-card {
+    min-width: 240px;
+    max-width: 360px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    white-space: normal;
+  }
+
+  .file-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .file-icon-box {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    border-radius: 10px;
+    background: rgba(11, 14, 17, 0.55);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .file-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .file-name {
+    font-weight: 650;
+    font-size: 13px;
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+  }
+
+  .file-preview {
+    width: 100%;
+    max-height: 240px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-canvas);
+    display: block;
+  }
+
+  .progress-track {
+    width: 100%;
+    height: 5px;
+    border-radius: 99px;
+    background: rgba(255, 255, 255, 0.09);
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: var(--accent);
+    transition: width 0.2s ease;
+  }
+
+  .progress-fill.failed {
+    background: var(--danger);
+  }
+
+  .file-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--text-secondary);
+  }
+
+  .download-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background: var(--accent);
+    color: #06130c;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .download-link:hover {
+    background: var(--accent-hover);
+  }
+
+  /* Drag Overlay over Chat */
+  .chat-drop-overlay {
+    position: absolute;
+    inset: 12px;
+    background: rgba(11, 14, 17, 0.88);
+    border: 2px dashed var(--accent);
+    border-radius: 18px;
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    z-index: 20;
+    pointer-events: none;
+    backdrop-filter: blur(4px);
+  }
+
+  .chat-drop-overlay.visible {
+    display: flex;
+  }
+
+  /* Composer */
+  .composer {
+    padding: 10px 14px 14px;
+    background: var(--bg-sidebar);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+  }
+
+  .composer-box {
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px 6px 4px 12px;
+    transition: border-color 0.15s ease;
+  }
+
+  .composer-box:focus-within {
+    border-color: var(--accent);
+  }
+
+  .composer textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.45;
+    max-height: 140px;
+    padding: 7px 0;
+  }
+
+  .composer textarea::placeholder {
+    color: var(--text-muted);
+  }
+
+  .send-btn {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #06130c;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background 0.14s ease;
+    box-shadow: 0 0 18px rgba(0, 247, 130, 0.22);
+  }
+
+  .send-btn:hover:not(:disabled) {
+    background: var(--accent-hover);
+    transform: translateY(-1px);
+  }
+
+  .send-btn:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 8, 12, 0.76);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    z-index: 100;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal {
+    width: 100%;
+    max-width: 440px;
+    max-height: 90dvh;
+    overflow-y: auto;
+    background: var(--bg-sidebar);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 20px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .modal-title {
+    font-size: 16px;
+    font-weight: 700;
+    margin: 0;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .field label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .field input, .field textarea {
+    width: 100%;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 11px;
+    font-size: 13px;
+    color: var(--text-primary);
+    outline: none;
+  }
+
+  .field input:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .mono-box {
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    font-family: var(--font-mono);
+    font-size: 11.5px;
+    color: var(--text-primary);
+    word-break: break-all;
+    user-select: all;
+  }
+
+  .qr-frame {
+    align-self: center;
+    background: #ffffff;
+    padding: 12px;
+    border-radius: 14px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+    line-height: 0;
+  }
+
+  .qr-frame svg {
+    width: 224px;
+    height: 224px;
+    display: block;
+  }
+
+  .safety-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    background: var(--bg-canvas);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+  }
+
+  .safety-block {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-align: center;
+    color: var(--accent);
+    padding: 5px 2px;
+    background: rgba(0, 247, 130, 0.06);
+    border-radius: 6px;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
+
+  /* Toasts */
+  .toast-stack {
+    position: fixed;
+    right: 16px;
+    bottom: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 200;
+    pointer-events: none;
+    max-width: min(360px, calc(100vw - 32px));
+  }
+
+  .toast {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    color: var(--text-primary);
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    box-shadow: var(--shadow-md);
+    animation: toastIn 0.18s ease-out;
+  }
+
+  .toast.warn { border-left-color: var(--amber); }
+  .toast.error { border-left-color: var(--danger); }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .empty-hint {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12.5px;
+    padding: 18px 10px;
+    border: 1px dashed var(--border-subtle);
+    border-radius: var(--radius-md);
+  }
+
+  .verified-shield {
+    color: var(--accent);
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  /* Mobile Single-Pane Mode (< 760px: Phosh / Omarchy Mobile / Phones) */
+  @media (max-width: 759px) {
+    .sidebar {
+      width: 100%;
+      min-width: 100%;
+      max-width: 100%;
+      border-right: none;
+    }
+
+    .workspace {
+      display: none;
+      width: 100%;
+    }
+
+    .app-shell.mobile-chat-open .sidebar {
+      display: none;
+    }
+
+    .app-shell.mobile-chat-open .workspace {
+      display: flex;
+    }
+
+    .mobile-back-btn {
+      display: inline-flex;
+    }
+
+    .msg-row {
+      max-width: 88%;
+    }
+
+    .safety-grid {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .toast-stack {
+      left: 16px;
+      right: 16px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+    }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell" id="appShell">
+  <!-- LEFT SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="identity-pill">
+        <div class="avatar" id="selfAvatar">
+          <span id="selfInitials">OM</span>
+          <span class="status-dot" id="sseDot" title="Live event stream"></span>
+        </div>
+        <div class="identity-meta">
+          <div class="identity-name">
+            <span id="selfName">Omamobile Node</span>
+          </div>
+          <div class="identity-id" id="selfId">Connecting...</div>
+        </div>
+        <button class="icon-btn" id="btnCopySelf" title="Copy Share URI" aria-label="Copy Share URI">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+        <button class="icon-btn accent" id="btnShowSelfQr" title="Show Identity QR" aria-label="Show Identity QR">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2"/></svg>
+        </button>
+      </div>
+
+      <nav class="tab-bar" role="tablist">
+        <button class="tab-btn active" data-tab="chats" role="tab" aria-selected="true">
+          <span>Chats</span>
+          <span class="tab-badge" id="totalUnreadBadge" style="display:none">0</span>
+        </button>
+        <button class="tab-btn" data-tab="drops" role="tab" aria-selected="false">
+          <span>File Drops</span>
+        </button>
+        <button class="tab-btn" data-tab="swarm" role="tab" aria-selected="false">
+          <span>Swarm &amp; Radios</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-body">
+      <!-- TAB 1: CHATS -->
+      <section class="tab-panel active" id="panel-chats">
+        <div class="row-actions">
+          <input class="search-input" id="contactSearch" type="search" placeholder="Filter contacts..." autocomplete="off">
+          <button class="btn btn-primary btn-sm" id="btnOpenAddContact">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+            <span>Add</span>
+          </button>
+        </div>
+
+        <div id="lanPeersSection" style="display:none">
+          <div class="section-label">
+            <span>Nearby on LAN</span>
+            <span class="pill pill-lan" id="lanPeerCount">0</span>
+          </div>
+          <div class="lan-strip" id="lanPeersList" style="margin-top:6px"></div>
+        </div>
+
+        <div class="section-label">
+          <span>Encrypted Chats</span>
+          <span id="contactCount">0</span>
+        </div>
+        <div class="contact-list" id="contactList">
+          <div class="empty-hint">No contacts yet. Add a peer via Account ID, <code>omesh://peer/...</code> URI, or tap a nearby LAN peer.</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: FILE DROPS -->
+      <section class="tab-panel" id="panel-drops">
+        <div class="card">
+          <div class="card-title">
+            <span>Share File Ticket</span>
+            <span class="pill pill-emerald">BLAKE3</span>
+          </div>
+          <div class="dropzone" id="dropUploadZone">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="dropzone-title">Drop file or click to create ticket</div>
+            <div class="dropzone-sub">Generates a verified <code>omesh://file/...</code> Iroh drop</div>
+            <input type="file" id="dropFileInput" style="display:none">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Grab from Ticket</span>
+          </div>
+          <div class="row-actions">
+            <input class="search-input" id="grabTicketInput" type="text" placeholder="Paste omesh://file/... ticket" autocomplete="off">
+            <button class="btn btn-primary btn-sm" id="btnGrabTicket">Grab</button>
+          </div>
+        </div>
+
+        <div class="section-label">
+          <span>Active Drop Tickets</span>
+          <span id="dropsCount">0</span>
+        </div>
+        <div id="dropsList">
+          <div class="empty-hint">No active file drops.</div>
+        </div>
+
+        <div class="section-label">
+          <span>Transfers</span>
+          <span id="transfersCount">0</span>
+        </div>
+        <div id="transfersList">
+          <div class="empty-hint">No file transfers yet.</div>
+        </div>
+      </section>
+
+      <!-- TAB 3: SWARM & RADIOS -->
+      <section class="tab-panel" id="panel-swarm">
+        <div class="card">
+          <div class="card-title">
+            <span>Routing Privacy</span>
+            <button class="btn btn-secondary btn-sm" id="btnHandoff" title="Refresh transport cascade">Handoff</button>
+          </div>
+          <div class="policy-toggle">
+            <button class="policy-btn active" id="btnPolicyCascade" data-policy="cascade_all">Cascade All</button>
+            <button class="policy-btn" id="btnPolicyRelay" data-policy="relay_only">Relay Only (Hide IP)</button>
+          </div>
+          <div class="transport-detail" id="policyHint">Uses fastest available transport: LAN Direct, Mesh, Bluetooth, LoRa, Relay, then Blind Swarm.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Transport Cascade</span>
+            <span class="pill pill-muted" id="outboxBadge">0 queued</span>
+          </div>
+          <div class="transport-grid" id="transportsList"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>Blind Swarm Mailboxes</span>
+            <button class="btn btn-secondary btn-sm" id="btnSwarmSync">Sync Now</button>
+          </div>
+          <div class="row-actions">
+            <input class="search-input" id="swarmNodeInput" type="text" placeholder="Swarm NodeID or omesh://peer/..." autocomplete="off">
+            <button class="btn btn-primary btn-sm" id="btnAddSwarmNode">Add</button>
+          </div>
+          <div id="swarmNodesList">
+            <div class="empty-hint">No external blind swarm nodes configured.</div>
+          </div>
+        </div>
+
+        <div class="card" id="localSwarmCard" style="display:none">
+          <div class="card-title">
+            <span>Local Swarm Mailbox</span>
+            <span class="pill pill-emerald">Active</span>
+          </div>
+          <div class="stat-grid">
+            <div class="stat-box">
+              <div class="stat-val" id="statEnvelopes">0</div>
+              <div class="stat-lbl">Envelopes</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statBytes">0 B</div>
+              <div class="stat-lbl">Stored</div>
+            </div>
+            <div class="stat-box">
+              <div class="stat-val" id="statUptime">0s</div>
+              <div class="stat-lbl">Uptime</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </aside>
+
+  <!-- RIGHT WORKSPACE -->
+  <main class="workspace" id="workspace">
+    <!-- Empty Welcome State -->
+    <div class="empty-workspace" id="emptyWorkspace">
+      <div class="welcome-card">
+        <div class="brand-mark">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <h1>Omamobile Mesh</h1>
+        <p>End-to-end encrypted P2P messaging, resumable BLAKE3 file transfer, and zero-knowledge blind swarming over Iroh QUIC.</p>
+        <div class="badge-row">
+          <span class="pill pill-emerald">ML-KEM Post-Quantum</span>
+          <span class="pill pill-lan">Direct LAN &amp; Mesh</span>
+          <span class="pill pill-swarm">Blind Swarming</span>
+        </div>
+        <div class="row-actions" style="margin-top:6px; justify-content:center; flex-wrap:wrap">
+          <button class="btn btn-primary" id="btnWelcomeAdd">+ Add Contact</button>
+          <button class="btn btn-secondary" id="btnWelcomeQr">Show My QR</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Conversation View -->
+    <div class="chat-view" id="chatView">
+      <header class="chat-header">
+        <div class="chat-header-left">
+          <button class="icon-btn mobile-back-btn" id="btnMobileBack" aria-label="Back to chats">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="avatar sm" id="chatAvatar">??</div>
+          <div class="chat-peer-meta">
+            <div class="chat-peer-name">
+              <span id="chatPeerName">Contact</span>
+              <span class="verified-shield" id="chatVerifiedIcon" style="display:none" title="Safety number verified">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+              </span>
+            </div>
+            <div class="chat-peer-sub">
+              <span id="chatPeerShortId"></span>
+              <span id="chatPeerTransport"></span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="btnSafetyNumber">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <span>Safety Number</span>
+        </button>
+      </header>
+
+      <div class="messages-wrap" id="messagesWrap"></div>
+
+      <div class="chat-drop-overlay" id="chatDropOverlay">
+        <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <div style="font-size:16px;font-weight:700;color:var(--text-primary)">Drop to send encrypted file</div>
+        <div style="font-size:13px;color:var(--text-secondary)">Streamed over QUIC with BLAKE3 chunk verification</div>
+      </div>
+
+      <form class="composer" id="composerForm">
+        <button type="button" class="icon-btn" id="btnAttachFile" title="Send file" aria-label="Send file" style="width:40px;height:40px">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+        </button>
+        <input type="file" id="chatFileInput" multiple style="display:none">
+        <div class="composer-box">
+          <textarea id="messageInput" rows="1" placeholder="Encrypted message..." autocomplete="off"></textarea>
+        </div>
+        <button type="submit" class="send-btn" id="btnSend" aria-label="Send message">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL: IDENTITY / GENERIC QR -->
+<div class="modal-backdrop" id="qrModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="qrModalTitle">My Account QR</h2>
+      <button class="icon-btn" data-close-modal="qrModal" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="qr-frame" id="qrSvgContainer"></div>
+    <div class="field">
+      <label id="qrPrimaryLabel">Share URI</label>
+      <div class="mono-box" id="qrPrimaryValue"></div>
+    </div>
+    <div class="field" id="qrSecondaryField" style="display:none">
+      <label id="qrSecondaryLabel">Account NodeID (64-char Ed25519)</label>
+      <div class="mono-box" id="qrSecondaryValue"></div>
+    </div>
+    <div class="transport-detail" id="qrExtraMeta"></div>
+    <div class="modal-actions">
+      <button class="btn btn-secondary" id="btnQrCopySecondary" style="display:none">Copy NodeID</button>
+      <button class="btn btn-primary" id="btnQrCopyPrimary">Copy URI</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ADD CONTACT -->
+<div class="modal-backdrop" id="addContactModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="addContactTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="addContactTitle">Add Contact</h2>
+      <button class="icon-btn" data-close-modal="addContactModal" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="addContactForm" style="display:flex;flex-direction:column;gap:12px">
+      <div class="field">
+        <label for="contactInputField">Account ID or <code>omesh://peer/...</code> URI</label>
+        <textarea id="contactInputField" rows="3" placeholder="Paste omesh://peer/... share link or 64-char Iroh NodeID" required></textarea>
+      </div>
+      <div class="field">
+        <label for="contactNicknameField">Nickname (optional)</label>
+        <input id="contactNicknameField" type="text" placeholder="e.g. Pixel 8a, Alice">
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" data-close-modal="addContactModal">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="btnSubmitAddContact">Add Contact</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: SAFETY NUMBER -->
+<div class="modal-backdrop" id="safetyModal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="safetyModalTitle">
+    <div class="modal-head">
+      <h2 class="modal-title" id="safetyModalTitle">Verify Safety Number</h2>
+      <button class="icon-btn" data-close-modal="safetyModal" aria-label="Close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="transport-detail" id="safetyPeerDesc">Compare these 60 digits in person or over a trusted voice call to confirm zero MITM tampering.</div>
+    <div class="safety-grid" id="safetyGrid"></div>
+    <div class="field">
+      <label>Peer NodeID</label>
+      <div class="mono-box" id="safetyPeerId"></div>
+    </div>
+    <div class="modal-actions" style="justify-content:space-between">
+      <span id="safetyStatusPill"></span>
+      <div style="display:flex;gap:8px">
+        <button type="button" class="btn btn-secondary" data-close-modal="safetyModal">Close</button>
+        <button type="button" class="btn btn-primary" id="btnToggleVerify">Mark Verified</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast-stack" id="toastStack"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  const OMESH_TOKEN = /*__OMESH_TOKEN__*/"";
+
+  // =========================================================================
+  // Pure-JS Offline ISO 18004 QR Code Generator (Byte mode, ECC-L, V1..V20)
+  // =========================================================================
+  const QR = (function () {
+    // [totalCodewords, ecPerBlock, g1Blocks, g1DataCW, g2Blocks, g2DataCW] for ECC Level L
+    const VER_L = [
+      null,
+      [26, 7, 1, 19, 0, 0],
+      [44, 10, 1, 34, 0, 0],
+      [70, 15, 1, 55, 0, 0],
+      [100, 20, 1, 80, 0, 0],
+      [134, 26, 1, 108, 0, 0],
+      [172, 18, 2, 68, 0, 0],
+      [196, 20, 2, 78, 0, 0],
+      [242, 24, 2, 97, 0, 0],
+      [292, 30, 2, 116, 0, 0],
+      [346, 18, 2, 68, 2, 69],
+      [404, 20, 4, 81, 0, 0],
+      [466, 24, 2, 92, 2, 93],
+      [532, 26, 4, 107, 0, 0],
+      [581, 30, 3, 115, 1, 116],
+      [655, 22, 5, 87, 1, 88],
+      [733, 24, 5, 98, 1, 99],
+      [815, 28, 1, 107, 5, 108],
+      [901, 30, 5, 120, 1, 121],
+      [991, 28, 3, 113, 4, 114],
+      [1085, 28, 3, 107, 5, 108]
+    ];
+
+    const ALIGN = [
+      null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+      [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50],
+      [6, 30, 54], [6, 32, 58], [6, 34, 62],
+      [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74],
+      [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90]
+    ];
+
+    function gfMul(x, y) {
+      let z = 0;
+      for (let i = 7; i >= 0; i--) {
+        z = (z << 1) ^ ((z >>> 7) * 0x11d);
+        z ^= ((y >>> i) & 1) * x;
+      }
+      return z;
+    }
+
+    function rsDivisor(deg) {
+      const res = new Uint8Array(deg);
+      res[deg - 1] = 1;
+      let root = 1;
+      for (let i = 0; i < deg; i++) {
+        for (let j = 0; j < deg; j++) {
+          res[j] = gfMul(res[j], root);
+          if (j + 1 < deg) res[j] ^= res[j + 1];
+        }
+        root = gfMul(root, 0x02);
+      }
+      return res;
+    }
+
+    function rsRemainder(data, divisor) {
+      const res = new Uint8Array(divisor.length);
+      for (let i = 0; i < data.length; i++) {
+        const factor = data[i] ^ res[0];
+        for (let j = 0; j < res.length - 1; j++) res[j] = res[j + 1];
+        res[res.length - 1] = 0;
+        for (let j = 0; j < divisor.length; j++) {
+          res[j] ^= gfMul(divisor[j], factor);
+        }
+      }
+      return res;
+    }
+
+    function formatBits(mask) {
+      // ECC Level L indicator = 01
+      const data = (0b01 << 3) | mask;
+      let rem = data;
+      for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      return ((data << 10) | rem) ^ 0x5412;
+    }
+
+    function versionBits(ver) {
+      let rem = ver;
+      for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1f25);
+      return (ver << 12) | rem;
+    }
+
+    function utf8Bytes(str) {
+      if (typeof TextEncoder !== "undefined") {
+        return Array.from(new TextEncoder().encode(str));
+      }
+      const out = [];
+      for (let i = 0; i < str.length; i++) {
+        let c = str.charCodeAt(i);
+        if (c < 0x80) out.push(c);
+        else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+        else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+      }
+      return out;
+    }
+
+    function encode(text) {
+      const bytes = utf8Bytes(text);
+      let ver = 0;
+      let spec = null;
+      for (let v = 1; v < VER_L.length; v++) {
+        const s = VER_L[v];
+        const dataCap = s[2] * s[3] + s[4] * s[5];
+        const ccBits = v < 10 ? 8 : 16;
+        const neededBits = 4 + ccBits + bytes.length * 8;
+        if (neededBits <= dataCap * 8) {
+          ver = v;
+          spec = s;
+          break;
+        }
+      }
+      if (!ver) return null;
+
+      const [totalCW, ecLen, g1B, g1D, g2B, g2D] = spec;
+      const dataCap = g1B * g1D + g2B * g2D;
+
+      // Build bit stream
+      const bits = [];
+      function pushBits(val, len) {
+        for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+      }
+      pushBits(0b0100, 4); // Byte mode
+      pushBits(bytes.length, ver < 10 ? 8 : 16);
+      for (let i = 0; i < bytes.length; i++) pushBits(bytes[i], 8);
+      const term = Math.min(4, dataCap * 8 - bits.length);
+      pushBits(0, term);
+      while (bits.length % 8 !== 0) bits.push(0);
+
+      const dataCW = [];
+      for (let i = 0; i < bits.length; i += 8) {
+        let b = 0;
+        for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+        dataCW.push(b);
+      }
+      let padByte = 0xec;
+      while (dataCW.length < dataCap) {
+        dataCW.push(padByte);
+        padByte = padByte === 0xec ? 0x11 : 0xec;
+      }
+
+      // Split into RS blocks & interleave
+      const div = rsDivisor(ecLen);
+      const dataBlocks = [];
+      const ecBlocks = [];
+      let offset = 0;
+      for (let i = 0; i < g1B; i++) {
+        const blk = dataCW.slice(offset, offset + g1D);
+        offset += g1D;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsRemainder(blk, div));
+      }
+      for (let i = 0; i < g2B; i++) {
+        const blk = dataCW.slice(offset, offset + g2D);
+        offset += g2D;
+        dataBlocks.push(blk);
+        ecBlocks.push(rsRemainder(blk, div));
+      }
+
+      const finalCW = [];
+      const maxD = Math.max(g1D, g2D);
+      for (let i = 0; i < maxD; i++) {
+        for (let b = 0; b < dataBlocks.length; b++) {
+          if (i < dataBlocks[b].length) finalCW.push(dataBlocks[b][i]);
+        }
+      }
+      for (let i = 0; i < ecLen; i++) {
+        for (let b = 0; b < ecBlocks.length; b++) {
+          finalCW.push(ecBlocks[b][i]);
+        }
+      }
+
+      // Allocate matrix
+      const size = ver * 4 + 17;
+      const modules = Array.from({ length: size }, () => new Uint8Array(size));
+      const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+      function setFunc(r, c, dark) {
+        if (r >= 0 && r < size && c >= 0 && c < size) {
+          modules[r][c] = dark ? 1 : 0;
+          isFunc[r][c] = 1;
+        }
+      }
+
+      // Timing patterns
+      for (let i = 0; i < size; i++) {
+        setFunc(6, i, i % 2 === 0);
+        setFunc(i, 6, i % 2 === 0);
+      }
+
+      // Finder patterns + separators
+      function drawFinder(top, left) {
+        for (let dr = -1; dr <= 7; dr++) {
+          for (let dc = -1; dc <= 7; dc++) {
+            const r = top + dr;
+            const c = left + dc;
+            if (r < 0 || r >= size || c < 0 || c >= size) continue;
+            const dist = Math.max(Math.abs(dr - 3), Math.abs(dc - 3));
+            setFunc(r, c, dist !== 2 && dist !== 4);
+          }
+        }
+      }
+      drawFinder(0, 0);
+      drawFinder(0, size - 7);
+      drawFinder(size - 7, 0);
+
+      // Alignment patterns
+      const centers = ALIGN[ver];
+      for (let i = 0; i < centers.length; i++) {
+        for (let j = 0; j < centers.length; j++) {
+          const cr = centers[i];
+          const cc = centers[j];
+          if ((cr < 9 && cc < 9) || (cr < 9 && cc >= size - 8) || (cr >= size - 8 && cc < 9)) continue;
+          for (let dr = -2; dr <= 2; dr++) {
+            for (let dc = -2; dc <= 2; dc++) {
+              setFunc(cr + dr, cc + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+            }
+          }
+        }
+      }
+
+      // Dark module & reserve format areas
+      function writeFormat(mask) {
+        const fb = formatBits(mask);
+        for (let i = 0; i <= 5; i++) setFunc(i, 8, (fb >>> i) & 1);
+        setFunc(7, 8, (fb >>> 6) & 1);
+        setFunc(8, 8, (fb >>> 7) & 1);
+        setFunc(8, 7, (fb >>> 8) & 1);
+        for (let i = 9; i < 15; i++) setFunc(8, 14 - i, (fb >>> i) & 1);
+        for (let i = 0; i < 8; i++) setFunc(8, size - 1 - i, (fb >>> i) & 1);
+        for (let i = 8; i < 15; i++) setFunc(size - 15 + i, 8, (fb >>> i) & 1);
+        setFunc(size - 8, 8, 1);
+      }
+      writeFormat(0);
+
+      // Version info (V >= 7)
+      if (ver >= 7) {
+        const vb = versionBits(ver);
+        for (let i = 0; i < 18; i++) {
+          const dark = (vb >>> i) & 1;
+          const a = Math.floor(i / 3);
+          const b = size - 11 + (i % 3);
+          setFunc(a, b, dark);
+          setFunc(b, a, dark);
+        }
+      }
+
+      // Place data bits
+      let bitIdx = 0;
+      const totalBits = finalCW.length * 8;
+      for (let right = size - 1; right >= 1; right -= 2) {
+        if (right === 6) right = 5;
+        const upward = ((right + 1) & 2) === 0;
+        for (let vert = 0; vert < size; vert++) {
+          const r = upward ? size - 1 - vert : vert;
+          for (let j = 0; j < 2; j++) {
+            const c = right - j;
+            if (!isFunc[r][c]) {
+              let dark = 0;
+              if (bitIdx < totalBits) {
+                dark = (finalCW[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+                bitIdx++;
+              }
+              modules[r][c] = dark;
+            }
+          }
+        }
+      }
+
+      function maskCond(mask, r, c) {
+        switch (mask) {
+          case 0: return (r + c) % 2 === 0;
+          case 1: return r % 2 === 0;
+          case 2: return c % 3 === 0;
+          case 3: return (r + c) % 3 === 0;
+          case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+          case 5: return ((r * c) % 2 + (r * c) % 3) === 0;
+          case 6: return (((r * c) % 2 + (r * c) % 3) % 2) === 0;
+          case 7: return (((r + c) % 2 + (r * c) % 3) % 2) === 0;
+          default: return false;
+        }
+      }
+
+      function applyMask(mask) {
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (!isFunc[r][c] && maskCond(mask, r, c)) {
+              modules[r][c] ^= 1;
+            }
+          }
+        }
+      }
+
+      function penalty() {
+        let score = 0;
+        // Rule 1: runs >= 5
+        for (let r = 0; r < size; r++) {
+          let runColor = modules[r][0], runLen = 1;
+          for (let c = 1; c < size; c++) {
+            if (modules[r][c] === runColor) {
+              runLen++;
+              if (runLen === 5) score += 3;
+              else if (runLen > 5) score += 1;
+            } else {
+              runColor = modules[r][c];
+              runLen = 1;
+            }
+          }
+        }
+        for (let c = 0; c < size; c++) {
+          let runColor = modules[0][c], runLen = 1;
+          for (let r = 1; r < size; r++) {
+            if (modules[r][c] === runColor) {
+              runLen++;
+              if (runLen === 5) score += 3;
+              else if (runLen > 5) score += 1;
+            } else {
+              runColor = modules[r][c];
+              runLen = 1;
+            }
+          }
+        }
+        // Rule 2: 2x2 blocks
+        for (let r = 0; r < size - 1; r++) {
+          for (let c = 0; c < size - 1; c++) {
+            const v = modules[r][c];
+            if (v === modules[r][c + 1] && v === modules[r + 1][c] && v === modules[r + 1][c + 1]) {
+              score += 3;
+            }
+          }
+        }
+        // Rule 4: dark/light balance
+        let darkCount = 0;
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) darkCount += modules[r][c];
+        }
+        const total = size * size;
+        const k = Math.floor(Math.abs(darkCount * 20 - total * 10) / total);
+        score += k * 10;
+        return score;
+      }
+
+      let bestMask = 0;
+      let bestScore = Infinity;
+      for (let m = 0; m < 8; m++) {
+        applyMask(m);
+        writeFormat(m);
+        const sc = penalty();
+        if (sc < bestScore) {
+          bestScore = sc;
+          bestMask = m;
+        }
+        applyMask(m);
+      }
+      applyMask(bestMask);
+      writeFormat(bestMask);
+
+      return { size, modules, version: ver };
+    }
+
+    function toSvg(text) {
+      const qr = encode(text);
+      if (!qr) {
+        return '<div style="padding:24px;color:#0b0e11;font-size:12px;text-align:center">URI too long for QR</div>';
+      }
+      const quiet = 4;
+      const dim = qr.size + quiet * 2;
+      let path = "";
+      for (let r = 0; r < qr.size; r++) {
+        for (let c = 0; c < qr.size; c++) {
+          if (qr.modules[r][c]) {
+            path += "M" + (c + quiet) + "," + (r + quiet) + "h1v1h-1z";
+          }
+        }
+      }
+      return '<svg viewBox="0 0 ' + dim + ' ' + dim + '" shape-rendering="crispEdges" role="img" aria-label="QR Code">'
+        + '<rect width="' + dim + '" height="' + dim + '" fill="#ffffff"/>'
+        + '<path d="' + path + '" fill="#0b0e11"/>'
+        + '</svg>';
+    }
+
+    return { encode, toSvg };
+  })();
+
+  // =========================================================================
+  // Application State
+  // =========================================================================
+  const state = {
+    status: null,
+    contacts: [],
+    selectedPeerId: null,
+    messagesByPeer: Object.create(null),
+    transfersById: Object.create(null),
+    drops: [],
+    activeTab: "chats",
+    contactFilter: "",
+    sseConnected: false,
+    qrPrimary: "",
+    qrSecondary: "",
+    dragCounter: 0
+  };
+
+  // =========================================================================
+  // Safe Utilities
+  // =========================================================================
+  function escapeHtml(value) {
+    if (value === null || value === undefined) return "";
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function shortId(id) {
+    if (!id) return "";
+    const s = String(id);
+    if (s.length <= 16) return s;
+    return s.slice(0, 8) + "…" + s.slice(-6);
+  }
+
+  function initials(name, fallbackId) {
+    const src = (name || "").trim();
+    if (src) {
+      const parts = src.split(/\s+/).filter(Boolean);
+      if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+      return src.slice(0, 2).toUpperCase();
+    }
+    return String(fallbackId || "OM").slice(0, 2).toUpperCase();
+  }
+
+  function formatBytes(n) {
+    const num = Number(n) || 0;
+    if (num < 1024) return num + " B";
+    if (num < 1048576) return (num / 1024).toFixed(1) + " KB";
+    if (num < 1073741824) return (num / 1048576).toFixed(2) + " MB";
+    return (num / 1073741824).toFixed(2) + " GB";
+  }
+
+  function formatUptime(secs) {
+    const s = Math.max(0, Math.floor(Number(secs) || 0));
+    if (s < 60) return s + "s";
+    const m = Math.floor(s / 60);
+    if (m < 60) return m + "m";
+    const h = Math.floor(m / 60);
+    if (h < 24) return h + "h " + (m % 60) + "m";
+    const d = Math.floor(h / 24);
+    return d + "d " + (h % 24) + "h";
+  }
+
+  function formatTime(ms) {
+    if (!ms) return "";
+    const d = new Date(Number(ms));
+    if (isNaN(d.getTime())) return "";
+    const now = new Date();
+    const sameDay = d.toDateString() === now.toDateString();
+    if (sameDay) {
+      return d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+    return d.toLocaleDateString([], { month: "short", day: "numeric" });
+  }
+
+  function normalizeTransport(kind) {
+    if (!kind) return null;
+    const raw = String(kind).toLowerCase().replace(/[^a-z]/g, "");
+    if (raw.includes("landirect") || raw === "lan") return { label: "LAN", full: "LAN Direct", cls: "pill-lan" };
+    if (raw.includes("wifimesh") || raw === "mesh") return { label: "Mesh", full: "Wi-Fi Mesh", cls: "pill-lan" };
+    if (raw.includes("bluetooth") || raw === "bt") return { label: "BT", full: "Bluetooth", cls: "pill-lan" };
+    if (raw.includes("lora")) return { label: "LoRa", full: "LoRa Radio", cls: "pill-swarm" };
+    if (raw.includes("relay")) return { label: "Relay", full: "Iroh Relay", cls: "pill-relay" };
+    if (raw.includes("swarm")) return { label: "Swarm", full: "Blind Swarm", cls: "pill-swarm" };
+    return { label: String(kind), full: String(kind), cls: "pill-muted" };
+  }
+
+  function isImageFile(fileName, mimeType) {
+    if (mimeType && /^image\/(png|jpeg|jpg|webp|gif|avif)$/i.test(mimeType)) return true;
+    return /\.(png|jpe?g|webp|gif|avif)$/i.test(fileName || "");
+  }
+
+  function toast(message, level) {
+    const stack = document.getElementById("toastStack");
+    const el = document.createElement("div");
+    el.className = "toast" + (level ? " " + level : "");
+    el.textContent = message;
+    stack.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transition = "opacity 0.2s ease";
+      setTimeout(() => el.remove(), 220);
+    }, 3200);
+  }
+
+  async function copyText(text, label) {
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        ta.remove();
+      }
+      toast((label || "Copied") + " to clipboard");
+    } catch (err) {
+      toast("Clipboard copy failed", "error");
+    }
+  }
+
+  // =========================================================================
+  // Authenticated HTTP Client
+  // =========================================================================
+  async function api(path, opts) {
+    const options = opts || {};
+    const headers = Object.assign({ "X-Omesh-Token": OMESH_TOKEN }, options.headers || {});
+    if (options.json !== undefined) {
+      headers["Content-Type"] = "application/json";
+    }
+    const res = await fetch(path, {
+      method: options.method || "GET",
+      headers,
+      body: options.json !== undefined ? JSON.stringify(options.json) : options.body
+    });
+    if (!res.ok) {
+      let errText = res.status + " " + res.statusText;
+      try {
+        const text = await res.text();
+        if (text) {
+          try {
+            const parsed = JSON.parse(text);
+            errText = parsed.error || parsed.message || text;
+          } catch (_) {
+            errText = text;
+          }
+        }
+      } catch (_) {}
+      throw new Error(errText);
+    }
+    const ct = res.headers.get("content-type") || "";
+    if (ct.includes("application/json")) return res.json();
+    const txt = await res.text();
+    if (!txt) return null;
+    try { return JSON.parse(txt); } catch (_) { return txt; }
+  }
+
+  function downloadUrl(transferId) {
+    return "/api/transfers/" + encodeURIComponent(transferId) + "/download?token=" + encodeURIComponent(OMESH_TOKEN);
+  }
+
+  // =========================================================================
+  // Data Loading
+  // =========================================================================
+  async function refreshStatus() {
+    try {
+      state.status = await api("/api/status");
+      renderStatus();
+    } catch (err) {
+      console.error("status fetch failed", err);
+    }
+  }
+
+  async function refreshContacts() {
+    try {
+      const list = await api("/api/contacts");
+      state.contacts = Array.isArray(list) ? list : [];
+      renderContacts();
+      renderChatHeader();
+    } catch (err) {
+      console.error("contacts fetch failed", err);
+    }
+  }
+
+  async function refreshMessages(peerId, scrollBottom) {
+    if (!peerId) return;
+    try {
+      const list = await api("/api/messages/" + encodeURIComponent(peerId));
+      state.messagesByPeer[peerId] = Array.isArray(list) ? list : [];
+      if (state.selectedPeerId === peerId) {
+        renderMessages(!!scrollBottom);
+      }
+    } catch (err) {
+      console.error("messages fetch failed", err);
+    }
+  }
+
+  async function refreshTransfers() {
+    try {
+      const list = await api("/api/transfers");
+      if (Array.isArray(list)) {
+        for (let i = 0; i < list.length; i++) {
+          const t = list[i];
+          if (t && t.transfer_id) state.transfersById[t.transfer_id] = t;
+        }
+      }
+      renderTransfers();
+      if (state.selectedPeerId) renderMessages(false);
+    } catch (err) {
+      console.error("transfers fetch failed", err);
+    }
+  }
+
+  async function refreshDrops() {
+    try {
+      const list = await api("/api/drops");
+      state.drops = Array.isArray(list) ? list : [];
+      renderDrops();
+    } catch (err) {
+      console.error("drops fetch failed", err);
+    }
+  }
+
+  // =========================================================================
+  // Rendering
+  // =========================================================================
+  function renderStatus() {
+    const st = state.status;
+    if (!st) return;
+
+    document.getElementById("selfName").textContent = st.display_name || "Omamobile Node";
+    document.getElementById("selfId").textContent = shortId(st.endpoint_id);
+    document.getElementById("selfInitials").textContent = initials(st.display_name, st.endpoint_id);
+
+    const sseDot = document.getElementById("sseDot");
+    sseDot.className = "status-dot" + (state.sseConnected ? "" : " offline");
+
+    // Nearby LAN peers
+    const lanPeers = Array.isArray(st.lan_peers) ? st.lan_peers : [];
+    const lanSec = document.getElementById("lanPeersSection");
+    const lanList = document.getElementById("lanPeersList");
+    document.getElementById("lanPeerCount").textContent = String(lanPeers.length);
+
+    if (lanPeers.length > 0) {
+      lanSec.style.display = "block";
+      lanList.innerHTML = lanPeers.map((p) => {
+        const existing = state.contacts.find((c) => c.endpoint_id === p.endpoint_id);
+        const label = p.display_name || shortId(p.endpoint_id);
+        return '<button class="lan-chip" data-lan-peer="' + escapeHtml(p.endpoint_id) + '" data-lan-name="' + escapeHtml(p.display_name || "") + '" title="' + escapeHtml(p.addr || p.endpoint_id) + '">'
+          + '<span class="dot dot-green"></span>'
+          + '<span>' + escapeHtml(label) + (existing ? "" : " +") + '</span>'
+          + '</button>';
+      }).join("");
+    } else {
+      lanSec.style.display = "none";
+      lanList.innerHTML = "";
+    }
+
+    // Privacy policy toggle
+    const isRelayOnly = st.privacy_policy === "relay_only";
+    const btnCascade = document.getElementById("btnPolicyCascade");
+    const btnRelay = document.getElementById("btnPolicyRelay");
+    btnCascade.classList.toggle("active", !isRelayOnly);
+    btnRelay.classList.toggle("active", isRelayOnly);
+    btnRelay.classList.toggle("relay-mode", isRelayOnly);
+    document.getElementById("policyHint").textContent = isRelayOnly
+      ? "Strict IP privacy: all peer traffic is routed via Iroh Relay or Blind Swarm. Direct LAN/IP holes disabled."
+      : "Fastest cascade: LAN Direct → Wi-Fi Mesh → Bluetooth → LoRa → Iroh Relay → Blind Swarm.";
+
+    // Outbox count
+    const outbox = Number(st.outbox_pending) || 0;
+    const outboxEl = document.getElementById("outboxBadge");
+    outboxEl.textContent = outbox + " queued";
+    outboxEl.className = "pill " + (outbox > 0 ? "pill-swarm" : "pill-muted");
+
+    // Transports list (ensure all 6 canonical transports are represented cleanly)
+    const canonical = ["LanDirect", "WifiMesh", "Bluetooth", "LoRa", "IrohRelay", "BlindSwarm"];
+    const byKey = Object.create(null);
+    const rawTransports = Array.isArray(st.transports) ? st.transports : [];
+    for (let i = 0; i < rawTransports.length; i++) {
+      const t = rawTransports[i];
+      if (t && t.kind) byKey[String(t.kind).toLowerCase().replace(/[^a-z]/g, "")] = t;
+    }
+
+    const renderedTransports = canonical.map((name) => {
+      const key = name.toLowerCase();
+      return byKey[key] || { kind: name, available: false, active_peers: 0, rtt_ms: null, detail: "Not active", last_error: null };
+    });
+
+    // Include any extra custom transports returned by daemon
+    for (let i = 0; i < rawTransports.length; i++) {
+      const t = rawTransports[i];
+      const key = String(t.kind || "").toLowerCase().replace(/[^a-z]/g, "");
+      if (key && !canonical.some((c) => c.toLowerCase() === key)) {
+        renderedTransports.push(t);
+      }
+    }
+
+    document.getElementById("transportsList").innerHTML = renderedTransports.map((t) => {
+      const norm = normalizeTransport(t.kind) || { full: t.kind, cls: "pill-muted" };
+      const dotCls = t.available ? (t.last_error ? "dot-amber" : "dot-green") : "dot-gray";
+      const badgeText = t.available ? (t.rtt_ms != null ? t.rtt_ms + " ms" : "Ready") : "Unavailable";
+      const badgeCls = t.available ? "pill-emerald" : "pill-muted";
+      const peersText = (t.active_peers > 0) ? (" · " + t.active_peers + " peer" + (t.active_peers === 1 ? "" : "s")) : "";
+      return '<div class="transport-card">'
+        + '<div class="transport-head">'
+        + '<div class="transport-name"><span class="dot ' + dotCls + '"></span><span>' + escapeHtml(norm.full) + '</span></div>'
+        + '<span class="pill ' + badgeCls + '">' + escapeHtml(badgeText + peersText) + '</span>'
+        + '</div>'
+        + (t.detail ? '<div class="transport-detail">' + escapeHtml(t.detail) + '</div>' : '')
+        + (t.last_error ? '<div class="transport-error">' + escapeHtml(t.last_error) + '</div>' : '')
+        + '</div>';
+    }).join("");
+
+    // Swarm nodes
+    const swarmNodes = Array.isArray(st.swarm_nodes) ? st.swarm_nodes : [];
+    const swarmListEl = document.getElementById("swarmNodesList");
+    if (swarmNodes.length === 0) {
+      swarmListEl.innerHTML = '<div class="empty-hint">No blind swarm mailbox nodes configured yet.</div>';
+    } else {
+      swarmListEl.innerHTML = swarmNodes.map((nodeId) => (
+        '<div class="item-row">'
+        + '<div class="item-row-top">'
+        + '<span class="item-name" style="font-family:var(--font-mono);font-size:11.5px">' + escapeHtml(shortId(nodeId)) + '</span>'
+        + '<button class="btn btn-secondary btn-sm" data-copy="' + escapeHtml(nodeId) + '">Copy</button>'
+        + '</div>'
+        + '</div>'
+      )).join("");
+    }
+
+    // Local swarm stats
+    const localCard = document.getElementById("localSwarmCard");
+    if (st.swarm_enabled || st.swarm_stats) {
+      localCard.style.display = "flex";
+      const stats = st.swarm_stats || { stored_envelopes: 0, stored_bytes: 0, uptime_secs: 0 };
+      document.getElementById("statEnvelopes").textContent = String(stats.stored_envelopes || 0);
+      document.getElementById("statBytes").textContent = formatBytes(stats.stored_bytes || 0);
+      document.getElementById("statUptime").textContent = formatUptime(stats.uptime_secs || 0);
+    } else {
+      localCard.style.display = "none";
+    }
+  }
+
+  function renderContacts() {
+    const q = state.contactFilter.trim().toLowerCase();
+    const sorted = state.contacts.slice().sort((a, b) => {
+      const ta = a.last_seen_ms || a.created_at_ms || 0;
+      const tb = b.last_seen_ms || b.created_at_ms || 0;
+      return tb - ta;
+    });
+
+    const totalUnread = sorted.reduce((acc, c) => acc + (Number(c.unread_count) || 0), 0);
+    const badge = document.getElementById("totalUnreadBadge");
+    if (totalUnread > 0) {
+      badge.style.display = "inline-flex";
+      badge.textContent = totalUnread > 99 ? "99+" : String(totalUnread);
+    } else {
+      badge.style.display = "none";
+    }
+
+    const filtered = q
+      ? sorted.filter((c) =>
+          String(c.nickname || "").toLowerCase().includes(q) ||
+          String(c.endpoint_id || "").toLowerCase().includes(q)
+        )
+      : sorted;
+
+    document.getElementById("contactCount").textContent = String(filtered.length);
+    const listEl = document.getElementById("contactList");
+
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="empty-hint">'
+        + (q ? "No matching contacts." : "No contacts yet. Click <strong>+ Add</strong> or tap a nearby LAN peer.")
+        + '</div>';
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((c) => {
+      const active = c.endpoint_id === state.selectedPeerId ? " active" : "";
+      const name = c.nickname || shortId(c.endpoint_id);
+      const tr = normalizeTransport(c.last_transport);
+      const unread = Number(c.unread_count) || 0;
+      const shield = c.verified
+        ? '<span class="verified-shield" title="Verified"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg></span>'
+        : "";
+      return '<button class="contact-item' + active + '" data-peer-id="' + escapeHtml(c.endpoint_id) + '">'
+        + '<div class="avatar sm">' + escapeHtml(initials(c.nickname, c.endpoint_id)) + '</div>'
+        + '<div class="contact-info">'
+        + '<div class="contact-top">'
+        + '<div class="contact-name"><span class="contact-name-text">' + escapeHtml(name) + '</span>' + shield + '</div>'
+        + '<span class="contact-time">' + escapeHtml(formatTime(c.last_seen_ms || c.created_at_ms)) + '</span>'
+        + '</div>'
+        + '<div class="contact-bottom">'
+        + '<span class="contact-sub">' + escapeHtml(shortId(c.endpoint_id)) + '</span>'
+        + '<div style="display:flex;align-items:center;gap:5px">'
+        + (tr ? '<span class="pill ' + tr.cls + '">' + escapeHtml(tr.label) + '</span>' : '')
+        + (unread > 0 ? '<span class="unread-badge">' + (unread > 99 ? "99+" : unread) + '</span>' : '')
+        + '</div>'
+        + '</div>'
+        + '</div>'
+        + '</button>';
+    }).join("");
+  }
+
+  function renderChatHeader() {
+    const peerId = state.selectedPeerId;
+    const emptyEl = document.getElementById("emptyWorkspace");
+    const chatEl = document.getElementById("chatView");
+
+    if (!peerId) {
+      emptyEl.style.display = "flex";
+      chatEl.classList.remove("active");
+      return;
+    }
+
+    const contact = state.contacts.find((c) => c.endpoint_id === peerId) || { endpoint_id: peerId };
+    emptyEl.style.display = "none";
+    chatEl.classList.add("active");
+
+    document.getElementById("chatAvatar").textContent = initials(contact.nickname, contact.endpoint_id);
+    document.getElementById("chatPeerName").textContent = contact.nickname || shortId(contact.endpoint_id);
+    document.getElementById("chatPeerShortId").textContent = shortId(contact.endpoint_id);
+    document.getElementById("chatVerifiedIcon").style.display = contact.verified ? "inline-flex" : "none";
+
+    const tr = normalizeTransport(contact.last_transport);
+    document.getElementById("chatPeerTransport").innerHTML = tr
+      ? '<span class="pill ' + tr.cls + '">' + escapeHtml(tr.label) + '</span>'
+      : "";
+  }
+
+  function renderStatusTag(status) {
+    switch (status) {
+      case "queued":
+        return '<span class="status-tag status-queued">● Queued</span>';
+      case "swarm_stored":
+        return '<span class="status-tag status-swarm_stored">⬡ Swarm</span>';
+      case "delivered":
+        return '<span class="status-tag status-delivered">✓ Delivered</span>';
+      case "read":
+        return '<span class="status-tag status-read">✓✓ Read</span>';
+      case "failed":
+        return '<span class="status-tag status-failed">! Failed</span>';
+      default:
+        return status ? '<span class="status-tag">' + escapeHtml(status) + '</span>' : '';
+    }
+  }
+
+  function renderFileCard(msg) {
+    const f = msg.file || {};
+    const tid = f.transfer_id;
+    const tr = tid ? state.transfersById[tid] : null;
+    const totalChunks = (tr && tr.total_chunks) || f.total_chunks || 0;
+    const completedChunks = tr ? (tr.completed_chunks || 0) : (msg.status === "delivered" || msg.status === "read" ? totalChunks : 0);
+    const xferState = tr ? tr.state : (msg.direction === "outgoing" && msg.status === "delivered" ? "completed" : "transferring");
+    const pct = totalChunks > 0 ? Math.min(100, Math.round((completedChunks / totalChunks) * 100)) : (xferState === "completed" ? 100 : 0);
+    const isCompleted = xferState === "completed" || (!!f.local_path && (!tr || tr.state === "completed"));
+    const isFailed = xferState === "failed";
+    const fileName = f.file_name || (tr && tr.file_name) || "Encrypted File";
+    const sizeBytes = f.size_bytes != null ? f.size_bytes : (tr ? tr.size_bytes : 0);
+    const root = f.blake3_root || (tr && tr.blake3_root) || "";
+    const shortHash = root ? "b3:" + root.slice(0, 10) : "";
+
+    let previewHtml = "";
+    if (isCompleted && tid && isImageFile(fileName, f.mime_type)) {
+      previewHtml = '<a href="' + escapeHtml(downloadUrl(tid)) + '" target="_blank" rel="noopener">'
+        + '<img class="file-preview" loading="lazy" src="' + escapeHtml(downloadUrl(tid)) + '" alt="' + escapeHtml(fileName) + '">'
+        + '</a>';
+    }
+
+    let progressHtml = "";
+    if (!isCompleted) {
+      progressHtml = '<div class="progress-track"><div class="progress-fill' + (isFailed ? " failed" : "") + '" style="width:' + pct + '%"></div></div>';
+    }
+
+    let footerHtml = '<div class="file-actions">';
+    if (isCompleted && tid) {
+      footerHtml += '<span style="color:var(--accent);font-weight:600">BLAKE3 verified</span>'
+        + '<a class="download-link" href="' + escapeHtml(downloadUrl(tid)) + '" download="' + escapeHtml(fileName) + '">Download</a>';
+    } else if (isFailed) {
+      footerHtml += '<span style="color:var(--danger)">' + escapeHtml((tr && tr.error) || "Transfer failed") + '</span>';
+    } else {
+      footerHtml += '<span>' + escapeHtml(xferState) + ' · ' + completedChunks + '/' + totalChunks + ' chunks</span>'
+        + '<span>' + pct + '%</span>';
+    }
+    footerHtml += '</div>';
+
+    return '<div class="file-card">'
+      + previewHtml
+      + '<div class="file-card-top">'
+      + '<div class="file-icon-box"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg></div>'
+      + '<div class="file-info">'
+      + '<div class="file-name" title="' + escapeHtml(fileName) + '">' + escapeHtml(fileName) + '</div>'
+      + '<div class="file-sub"><span>' + escapeHtml(formatBytes(sizeBytes)) + '</span>' + (shortHash ? '<span>' + escapeHtml(shortHash) + '</span>' : '') + '</div>'
+      + '</div>'
+      + '</div>'
+      + progressHtml
+      + footerHtml
+      + '</div>';
+  }
+
+  function renderMessages(forceScroll) {
+    const peerId = state.selectedPeerId;
+    if (!peerId) return;
+    const wrap = document.getElementById("messagesWrap");
+    const wasNearBottom = (wrap.scrollHeight - wrap.scrollTop - wrap.clientHeight) < 80;
+    const msgs = state.messagesByPeer[peerId] || [];
+
+    if (msgs.length === 0) {
+      wrap.innerHTML = '<div class="messages-empty">'
+        + '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>'
+        + '<div style="font-weight:650;color:var(--text-primary)">End-to-End Encrypted Thread</div>'
+        + '<div style="font-size:12.5px">Messages and files are encrypted over Iroh QUIC (ML-KEM) and fall back seamlessly to blind swarm mailboxes if this peer is offline.</div>'
+        + '</div>';
+      return;
+    }
+
+    wrap.innerHTML = msgs.map((m) => {
+      const dir = m.direction === "outgoing" ? "outgoing" : "incoming";
+      const tr = normalizeTransport(m.transport_used);
+      const bodyHtml = m.kind === "file" && m.file
+        ? renderFileCard(m)
+        : escapeHtml(m.text || "");
+      return '<div class="msg-row ' + dir + '" data-msg-id="' + escapeHtml(m.id || "") + '">'
+        + '<div class="bubble">' + bodyHtml + '</div>'
+        + '<div class="msg-meta">'
+        + '<span>' + escapeHtml(formatTime(m.timestamp_ms)) + '</span>'
+        + (tr ? '<span class="pill ' + tr.cls + '" style="padding:1px 5px;font-size:9.5px">' + escapeHtml(tr.label) + '</span>' : '')
+        + (dir === "outgoing" ? renderStatusTag(m.status) : '')
+        + '</div>'
+        + '</div>';
+    }).join("");
+
+    if (forceScroll || wasNearBottom) {
+      wrap.scrollTop = wrap.scrollHeight;
+    }
+  }
+
+  function renderDrops() {
+    document.getElementById("dropsCount").textContent = String(state.drops.length);
+    const listEl = document.getElementById("dropsList");
+    if (state.drops.length === 0) {
+      listEl.innerHTML = '<div class="empty-hint">No active file drops. Drop a file above to mint an <code>omesh://file/...</code> ticket.</div>';
+      return;
+    }
+
+    const sorted = state.drops.slice().sort((a, b) => (b.created_at_ms || 0) - (a.created_at_ms || 0));
+    listEl.innerHTML = sorted.map((d) => {
+      const rootShort = d.blake3_root ? "b3:" + d.blake3_root.slice(0, 10) : "";
+      return '<div class="item-row">'
+        + '<div class="item-row-top">'
+        + '<div class="item-name" title="' + escapeHtml(d.file_name) + '">' + escapeHtml(d.file_name) + '</div>'
+        + '<div style="display:flex;gap:4px">'
+        + '<button class="btn btn-secondary btn-sm" data-copy="' + escapeHtml(d.uri) + '">Copy</button>'
+        + '<button class="btn btn-secondary btn-sm" data-qr-uri="' + escapeHtml(d.uri) + '" data-qr-title="' + escapeHtml("File Drop: " + d.file_name) + '">QR</button>'
+        + '</div>'
+        + '</div>'
+        + '<div class="item-meta">'
+        + '<span>' + escapeHtml(formatBytes(d.size_bytes)) + '</span>'
+        + (rootShort ? '<span>' + escapeHtml(rootShort) + '</span>' : '')
+        + '<span>' + escapeHtml(formatTime(d.created_at_ms)) + '</span>'
+        + '</div>'
+        + '</div>';
+    }).join("");
+  }
+
+  function renderTransfers() {
+    const list = Object.values(state.transfersById).sort((a, b) => (b.updated_at_ms || 0) - (a.updated_at_ms || 0));
+    document.getElementById("transfersCount").textContent = String(list.length);
+    const listEl = document.getElementById("transfersList");
+    if (list.length === 0) {
+      listEl.innerHTML = '<div class="empty-hint">No active or recent transfers.</div>';
+      return;
+    }
+
+    listEl.innerHTML = list.map((t) => {
+      const total = t.total_chunks || 0;
+      const done = t.completed_chunks || 0;
+      const pct = total > 0 ? Math.min(100, Math.round((done / total) * 100)) : (t.state === "completed" ? 100 : 0);
+      const pillCls = t.state === "completed" ? "pill-emerald" : (t.state === "failed" ? "pill-danger" : "pill-swarm");
+      const dirArrow = t.direction === "outgoing" ? "↑" : "↓";
+      return '<div class="item-row">'
+        + '<div class="item-row-top">'
+        + '<div class="item-name" title="' + escapeHtml(t.file_name) + '">' + dirArrow + ' ' + escapeHtml(t.file_name) + '</div>'
+        + '<span class="pill ' + pillCls + '">' + escapeHtml(t.state || "transferring") + '</span>'
+        + '</div>'
+        + '<div class="progress-track"><div class="progress-fill' + (t.state === "failed" ? " failed" : "") + '" style="width:' + pct + '%"></div></div>'
+        + '<div class="item-row-top">'
+        + '<div class="item-meta"><span>' + escapeHtml(formatBytes(t.size_bytes)) + '</span><span>' + done + '/' + total + ' chunks (' + pct + '%)</span></div>'
+        + (t.state === "completed"
+          ? '<a class="download-link" href="' + escapeHtml(downloadUrl(t.transfer_id)) + '" download="' + escapeHtml(t.file_name) + '">Save</a>'
+          : '')
+        + '</div>'
+        + (t.error ? '<div class="transport-error">' + escapeHtml(t.error) + '</div>' : '')
+        + '</div>';
+    }).join("");
+  }
+
+  // =========================================================================
+  // Modals
+  // =========================================================================
+  function openModal(id) {
+    document.getElementById(id).classList.add("open");
+  }
+
+  function closeModal(id) {
+    document.getElementById(id).classList.remove("open");
+  }
+
+  function openQrModal(opts) {
+    document.getElementById("qrModalTitle").textContent = opts.title || "QR Code";
+    document.getElementById("qrPrimaryLabel").textContent = opts.primaryLabel || "URI";
+    document.getElementById("qrPrimaryValue").textContent = opts.uri || "";
+    document.getElementById("qrSvgContainer").innerHTML = QR.toSvg(opts.uri || "");
+    state.qrPrimary = opts.uri || "";
+
+    const secField = document.getElementById("qrSecondaryField");
+    const secBtn = document.getElementById("btnQrCopySecondary");
+    if (opts.secondaryValue) {
+      secField.style.display = "flex";
+      secBtn.style.display = "inline-flex";
+      document.getElementById("qrSecondaryLabel").textContent = opts.secondaryLabel || "Account ID";
+      document.getElementById("qrSecondaryValue").textContent = opts.secondaryValue;
+      state.qrSecondary = opts.secondaryValue;
+    } else {
+      secField.style.display = "none";
+      secBtn.style.display = "none";
+      state.qrSecondary = "";
+    }
+
+    document.getElementById("qrExtraMeta").textContent = opts.extra || "";
+    openModal("qrModal");
+  }
+
+  function openSelfQr() {
+    if (!state.status) {
+      toast("Waiting for node status...", "warn");
+      return;
+    }
+    const addrs = Array.isArray(state.status.direct_addrs) ? state.status.direct_addrs : [];
+    const extraParts = [];
+    if (state.status.relay_url) extraParts.push("Relay: " + state.status.relay_url);
+    if (addrs.length) extraParts.push("Direct: " + addrs.slice(0, 2).join(", "));
+    openQrModal({
+      title: "My Account Identity",
+      primaryLabel: "Share Link (omesh://peer)",
+      uri: state.status.share_uri || state.status.endpoint_id,
+      secondaryLabel: "Full Account NodeID (64-char Ed25519)",
+      secondaryValue: state.status.endpoint_id,
+      extra: extraParts.join(" · ")
+    });
+  }
+
+  function openSafetyModal() {
+    const peerId = state.selectedPeerId;
+    if (!peerId) return;
+    const contact = state.contacts.find((c) => c.endpoint_id === peerId);
+    if (!contact) return;
+
+    const raw = String(contact.safety_number || "").replace(/\s+/g, "");
+    const blocks = [];
+    for (let i = 0; i < raw.length; i += 5) {
+      blocks.push(raw.slice(i, i + 5));
+    }
+    document.getElementById("safetyGrid").innerHTML = (blocks.length ? blocks : ["-----"]).map((b) => (
+      '<div class="safety-block">' + escapeHtml(b) + '</div>'
+    )).join("");
+    document.getElementById("safetyPeerId").textContent = contact.endpoint_id;
+    document.getElementById("safetyPeerDesc").textContent =
+      "Compare this 60-digit Safety Number with " + (contact.nickname || shortId(contact.endpoint_id)) + " out-of-band to verify end-to-end encryption keys.";
+
+    const statusPill = document.getElementById("safetyStatusPill");
+    const toggleBtn = document.getElementById("btnToggleVerify");
+    if (contact.verified) {
+      statusPill.innerHTML = '<span class="pill pill-emerald">Verified Contact</span>';
+      toggleBtn.textContent = "Remove Verification";
+      toggleBtn.className = "btn btn-danger";
+    } else {
+      statusPill.innerHTML = '<span class="pill pill-muted">Unverified</span>';
+      toggleBtn.textContent = "Mark Verified";
+      toggleBtn.className = "btn btn-primary";
+    }
+    openModal("safetyModal");
+  }
+
+  // =========================================================================
+  // Actions
+  // =========================================================================
+  async function selectContact(peerId) {
+    state.selectedPeerId = peerId;
+    document.getElementById("appShell").classList.add("mobile-chat-open");
+
+    // Optimistically clear unread badge locally
+    const c = state.contacts.find((x) => x.endpoint_id === peerId);
+    if (c) c.unread_count = 0;
+
+    renderContacts();
+    renderChatHeader();
+    renderMessages(true);
+    await refreshMessages(peerId, true);
+    const input = document.getElementById("messageInput");
+    if (window.innerWidth >= 760) input.focus();
+  }
+
+  async function sendTextMessage(text) {
+    const peerId = state.selectedPeerId;
+    const trimmed = text.trim();
+    if (!peerId || !trimmed) return;
+    try {
+      const msg = await api("/api/messages/" + encodeURIComponent(peerId), {
+        method: "POST",
+        json: { text: trimmed }
+      });
+      if (msg && msg.id) {
+        upsertMessage(msg);
+        renderMessages(true);
+      } else {
+        await refreshMessages(peerId, true);
+      }
+      refreshStatus();
+    } catch (err) {
+      toast("Send failed: " + err.message, "error");
+    }
+  }
+
+  async function sendFilesToPeer(fileList) {
+    const peerId = state.selectedPeerId;
+    if (!peerId || !fileList || fileList.length === 0) return;
+    for (let i = 0; i < fileList.length; i++) {
+      const file = fileList[i];
+      toast("Sending " + file.name + "...");
+      try {
+        const tr = await api("/api/files/" + encodeURIComponent(peerId), {
+          method: "POST",
+          headers: {
+            "X-Filename": encodeURIComponent(file.name),
+            "Content-Type": file.type || "application/octet-stream"
+          },
+          body: file
+        });
+        if (tr && tr.transfer_id) {
+          state.transfersById[tr.transfer_id] = tr;
+          renderTransfers();
+        }
+        await refreshMessages(peerId, true);
+      } catch (err) {
+        toast("File send failed (" + file.name + "): " + err.message, "error");
+      }
+    }
+  }
+
+  async function createDrop(file) {
+    if (!file) return;
+    toast("Hashing & creating BLAKE3 drop for " + file.name + "...");
+    try {
+      const drop = await api("/api/drops", {
+        method: "POST",
+        headers: {
+          "X-Filename": encodeURIComponent(file.name),
+          "Content-Type": file.type || "application/octet-stream"
+        },
+        body: file
+      });
+      if (drop) {
+        state.drops = [drop].concat(state.drops.filter((d) => d.ticket_id !== drop.ticket_id));
+        renderDrops();
+        toast("Drop ticket ready!");
+        openQrModal({
+          title: "File Drop: " + (drop.file_name || file.name),
+          primaryLabel: "Iroh File Drop Ticket (omesh://file)",
+          uri: drop.uri,
+          extra: formatBytes(drop.size_bytes) + (drop.blake3_root ? " · b3:" + drop.blake3_root.slice(0, 12) : "")
+        });
+      }
+    } catch (err) {
+      toast("Drop creation failed: " + err.message, "error");
+    }
+  }
+
+  async function grabDrop(ticket) {
+    const t = ticket.trim();
+    if (!t) return;
+    toast("Fetching file from Iroh ticket...");
+    try {
+      const tr = await api("/api/drops/grab", {
+        method: "POST",
+        json: { ticket: t }
+      });
+      if (tr && tr.transfer_id) {
+        state.transfersById[tr.transfer_id] = tr;
+        renderTransfers();
+      }
+      document.getElementById("grabTicketInput").value = "";
+      toast("Transfer started: " + (tr && tr.file_name ? tr.file_name : "file"));
+    } catch (err) {
+      toast("Grab failed: " + err.message, "error");
+    }
+  }
+
+  function upsertMessage(msg) {
+    if (!msg || !msg.peer_id) return;
+    const list = state.messagesByPeer[msg.peer_id] || [];
+    const idx = list.findIndex((m) => m.id === msg.id);
+    if (idx >= 0) list[idx] = Object.assign({}, list[idx], msg);
+    else list.push(msg);
+    list.sort((a, b) => (a.timestamp_ms || 0) - (b.timestamp_ms || 0));
+    state.messagesByPeer[msg.peer_id] = list;
+  }
+
+  // =========================================================================
+  // Live SSE Event Stream
+  // =========================================================================
+  let sseSource = null;
+  let sseRetryMs = 1000;
+
+  function connectSse() {
+    if (sseSource) {
+      try { sseSource.close(); } catch (_) {}
+    }
+    const url = "/api/events?token=" + encodeURIComponent(OMESH_TOKEN);
+    const es = new EventSource(url);
+    sseSource = es;
+
+    es.onopen = function () {
+      state.sseConnected = true;
+      sseRetryMs = 1000;
+      const dot = document.getElementById("sseDot");
+      if (dot) dot.className = "status-dot";
+    };
+
+    es.onmessage = function (ev) {
+      if (!ev.data) return;
+      let data;
+      try { data = JSON.parse(ev.data); } catch (_) { return; }
+      handleSseEvent(data);
+    };
+
+    es.onerror = function () {
+      state.sseConnected = false;
+      const dot = document.getElementById("sseDot");
+      if (dot) dot.className = "status-dot offline";
+      try { es.close(); } catch (_) {}
+      setTimeout(connectSse, sseRetryMs);
+      sseRetryMs = Math.min(10000, Math.round(sseRetryMs * 1.6));
+    };
+  }
+
+  function handleSseEvent(ev) {
+    if (!ev || !ev.type) return;
+    switch (ev.type) {
+      case "message": {
+        const msg = ev.message || ev;
+        if (msg && msg.peer_id) {
+          upsertMessage(msg);
+          if (state.selectedPeerId === msg.peer_id) {
+            renderMessages(true);
+          } else {
+            refreshContacts();
+          }
+        }
+        break;
+      }
+      case "delivery": {
+        const msgId = ev.message_id || ev.id;
+        const peerId = ev.peer_id;
+        if (peerId && state.messagesByPeer[peerId]) {
+          const m = state.messagesByPeer[peerId].find((x) => x.id === msgId);
+          if (m) {
+            if (ev.status) m.status = ev.status;
+            if (ev.transport_used) m.transport_used = ev.transport_used;
+            if (state.selectedPeerId === peerId) renderMessages(false);
+          }
+        } else if (state.selectedPeerId) {
+          refreshMessages(state.selectedPeerId, false);
+        }
+        refreshStatus();
+        break;
+      }
+      case "transfer": {
+        const tr = ev.transfer || ev;
+        if (tr && tr.transfer_id) {
+          state.transfersById[tr.transfer_id] = Object.assign({}, state.transfersById[tr.transfer_id], tr);
+          renderTransfers();
+          if (state.selectedPeerId && (!tr.peer_id || tr.peer_id === state.selectedPeerId)) {
+            renderMessages(false);
+          }
+        }
+        break;
+      }
+      case "contact_updated": {
+        const c = ev.contact || (ev.endpoint_id ? ev : null);
+        if (c && c.endpoint_id) {
+          const idx = state.contacts.findIndex((x) => x.endpoint_id === c.endpoint_id);
+          if (idx >= 0) state.contacts[idx] = Object.assign({}, state.contacts[idx], c);
+          else state.contacts.push(c);
+          renderContacts();
+          renderChatHeader();
+        } else {
+          refreshContacts();
+        }
+        break;
+      }
+      case "lan_peer":
+      case "status_changed": {
+        refreshStatus();
+        break;
+      }
+      default:
+        break;
+    }
+  }
+
+  // =========================================================================
+  // Event Bindings
+  // =========================================================================
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        state.activeTab = tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => {
+          const on = b.dataset.tab === tab;
+          b.classList.toggle("active", on);
+          b.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        document.querySelectorAll(".tab-panel").forEach((p) => {
+          p.classList.toggle("active", p.id === "panel-" + tab);
+        });
+        if (tab === "drops") {
+          refreshDrops();
+          refreshTransfers();
+        } else if (tab === "swarm") {
+          refreshStatus();
+        }
+      });
+    });
+
+    // Identity header actions
+    document.getElementById("btnCopySelf").addEventListener("click", () => {
+      if (state.status) copyText(state.status.share_uri || state.status.endpoint_id, "Share URI");
+    });
+    document.getElementById("btnShowSelfQr").addEventListener("click", openSelfQr);
+    document.getElementById("btnWelcomeQr").addEventListener("click", openSelfQr);
+
+    // Contact search
+    document.getElementById("contactSearch").addEventListener("input", (e) => {
+      state.contactFilter = e.target.value;
+      renderContacts();
+    });
+
+    // Open Add Contact modal
+    const openAdd = () => {
+      document.getElementById("contactInputField").value = "";
+      document.getElementById("contactNicknameField").value = "";
+      openModal("addContactModal");
+      setTimeout(() => document.getElementById("contactInputField").focus(), 40);
+    };
+    document.getElementById("btnOpenAddContact").addEventListener("click", openAdd);
+    document.getElementById("btnWelcomeAdd").addEventListener("click", openAdd);
+
+    // Submit Add Contact
+    document.getElementById("addContactForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("contactInputField").value.trim();
+      const nickname = document.getElementById("contactNicknameField").value.trim();
+      if (!input) return;
+      const btn = document.getElementById("btnSubmitAddContact");
+      btn.disabled = true;
+      try {
+        const contact = await api("/api/contacts", {
+          method: "POST",
+          json: { input, nickname: nickname || null }
+        });
+        closeModal("addContactModal");
+        await refreshContacts();
+        if (contact && contact.endpoint_id) {
+          await selectContact(contact.endpoint_id);
+        }
+        toast("Contact added");
+      } catch (err) {
+        toast("Could not add contact: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    // Delegated clicks: Contact list
+    document.getElementById("contactList").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-peer-id]");
+      if (btn) selectContact(btn.dataset.peerId);
+    });
+
+    // Delegated clicks: Nearby LAN chips (1-click add or open)
+    document.getElementById("lanPeersList").addEventListener("click", async (e) => {
+      const chip = e.target.closest("[data-lan-peer]");
+      if (!chip) return;
+      const peerId = chip.dataset.lanPeer;
+      const peerName = chip.dataset.lanName || "";
+      const existing = state.contacts.find((c) => c.endpoint_id === peerId);
+      if (existing) {
+        selectContact(peerId);
+        return;
+      }
+      try {
+        await api("/api/contacts", {
+          method: "POST",
+          json: { input: peerId, nickname: peerName || null }
+        });
+        await refreshContacts();
+        await selectContact(peerId);
+        toast("Added LAN peer " + (peerName || shortId(peerId)));
+      } catch (err) {
+        toast("Failed to add LAN peer: " + err.message, "error");
+      }
+    });
+
+    // Delegated clicks: Copy & QR buttons in Drops / Swarm
+    document.addEventListener("click", (e) => {
+      const copyBtn = e.target.closest("[data-copy]");
+      if (copyBtn) {
+        copyText(copyBtn.dataset.copy, "Copied");
+        return;
+      }
+      const qrBtn = e.target.closest("[data-qr-uri]");
+      if (qrBtn) {
+        openQrModal({
+          title: qrBtn.dataset.qrTitle || "QR Code",
+          primaryLabel: "Iroh Ticket URI",
+          uri: qrBtn.dataset.qrUri
+        });
+        return;
+      }
+      const closeBtn = e.target.closest("[data-close-modal]");
+      if (closeBtn) {
+        closeModal(closeBtn.dataset.closeModal);
+      }
+    });
+
+    // Modal backdrop & Escape close
+    document.querySelectorAll(".modal-backdrop").forEach((bd) => {
+      bd.addEventListener("click", (e) => {
+        if (e.target === bd) bd.classList.remove("open");
+      });
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+      }
+    });
+
+    // QR Modal copy buttons
+    document.getElementById("btnQrCopyPrimary").addEventListener("click", () => copyText(state.qrPrimary, "URI"));
+    document.getElementById("btnQrCopySecondary").addEventListener("click", () => copyText(state.qrSecondary, "NodeID"));
+
+    // Mobile back button
+    document.getElementById("btnMobileBack").addEventListener("click", () => {
+      document.getElementById("appShell").classList.remove("mobile-chat-open");
+    });
+
+    // Safety number modal & toggle verify
+    document.getElementById("btnSafetyNumber").addEventListener("click", openSafetyModal);
+    document.getElementById("btnToggleVerify").addEventListener("click", async () => {
+      const peerId = state.selectedPeerId;
+      const contact = state.contacts.find((c) => c.endpoint_id === peerId);
+      if (!contact) return;
+      try {
+        const updated = await api("/api/contacts/" + encodeURIComponent(peerId) + "/verify", {
+          method: "POST",
+          json: { verified: !contact.verified }
+        });
+        if (updated && updated.endpoint_id) {
+          const idx = state.contacts.findIndex((c) => c.endpoint_id === peerId);
+          if (idx >= 0) state.contacts[idx] = updated;
+        }
+        renderContacts();
+        renderChatHeader();
+        openSafetyModal();
+        toast(updated && updated.verified ? "Contact verified" : "Verification removed");
+      } catch (err) {
+        toast("Verification update failed: " + err.message, "error");
+      }
+    });
+
+    // Composer: auto-grow, Enter to send, Shift+Enter newline
+    const msgInput = document.getElementById("messageInput");
+    function autoGrow() {
+      msgInput.style.height = "auto";
+      msgInput.style.height = Math.min(140, msgInput.scrollHeight) + "px";
+    }
+    msgInput.addEventListener("input", autoGrow);
+    msgInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        document.getElementById("composerForm").requestSubmit();
+      }
+    });
+
+    document.getElementById("composerForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = msgInput.value;
+      if (!val.trim()) return;
+      msgInput.value = "";
+      autoGrow();
+      await sendTextMessage(val);
+    });
+
+    // Chat file attachment button
+    const chatFileInput = document.getElementById("chatFileInput");
+    document.getElementById("btnAttachFile").addEventListener("click", () => chatFileInput.click());
+    chatFileInput.addEventListener("change", () => {
+      if (chatFileInput.files && chatFileInput.files.length) {
+        sendFilesToPeer(chatFileInput.files);
+        chatFileInput.value = "";
+      }
+    });
+
+    // Drag & Drop directly onto active chat
+    const chatView = document.getElementById("chatView");
+    const overlay = document.getElementById("chatDropOverlay");
+    chatView.addEventListener("dragenter", (e) => {
+      if (!state.selectedPeerId) return;
+      e.preventDefault();
+      state.dragCounter++;
+      overlay.classList.add("visible");
+    });
+    chatView.addEventListener("dragover", (e) => {
+      if (!state.selectedPeerId) return;
+      e.preventDefault();
+    });
+    chatView.addEventListener("dragleave", (e) => {
+      if (!state.selectedPeerId) return;
+      e.preventDefault();
+      state.dragCounter = Math.max(0, state.dragCounter - 1);
+      if (state.dragCounter === 0) overlay.classList.remove("visible");
+    });
+    chatView.addEventListener("drop", (e) => {
+      e.preventDefault();
+      state.dragCounter = 0;
+      overlay.classList.remove("visible");
+      if (state.selectedPeerId && e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+        sendFilesToPeer(e.dataTransfer.files);
+      }
+    });
+
+    // File Drops tab upload zone
+    const dropZone = document.getElementById("dropUploadZone");
+    const dropInput = document.getElementById("dropFileInput");
+    dropZone.addEventListener("click", () => dropInput.click());
+    dropInput.addEventListener("change", () => {
+      if (dropInput.files && dropInput.files[0]) {
+        createDrop(dropInput.files[0]);
+        dropInput.value = "";
+      }
+    });
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+        createDrop(e.dataTransfer.files[0]);
+      }
+    });
+
+    // Grab file ticket
+    document.getElementById("btnGrabTicket").addEventListener("click", () => {
+      grabDrop(document.getElementById("grabTicketInput").value);
+    });
+    document.getElementById("grabTicketInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        grabDrop(e.target.value);
+      }
+    });
+
+    // Privacy policy switch
+    async function setPrivacy(policy) {
+      try {
+        state.status = await api("/api/settings/privacy", {
+          method: "POST",
+          json: { policy }
+        });
+        renderStatus();
+        toast(policy === "relay_only" ? "Relay-Only IP privacy enabled" : "Cascade-All routing enabled");
+      } catch (err) {
+        toast("Policy change failed: " + err.message, "error");
+      }
+    }
+    document.getElementById("btnPolicyCascade").addEventListener("click", () => setPrivacy("cascade_all"));
+    document.getElementById("btnPolicyRelay").addEventListener("click", () => setPrivacy("relay_only"));
+
+    // Transport handoff
+    document.getElementById("btnHandoff").addEventListener("click", async () => {
+      try {
+        await api("/api/handoff", { method: "POST" });
+        await refreshStatus();
+        toast("Transport cascade refreshed");
+      } catch (err) {
+        toast("Handoff failed: " + err.message, "error");
+      }
+    });
+
+    // Add blind swarm mailbox node
+    document.getElementById("btnAddSwarmNode").addEventListener("click", async () => {
+      const inp = document.getElementById("swarmNodeInput");
+      const val = inp.value.trim();
+      if (!val) return;
+      try {
+        state.status = await api("/api/swarm/nodes", {
+          method: "POST",
+          json: { input: val }
+        });
+        inp.value = "";
+        renderStatus();
+        toast("Blind swarm mailbox added");
+      } catch (err) {
+        toast("Failed to add swarm node: " + err.message, "error");
+      }
+    });
+
+    // Sync swarm inbox
+    document.getElementById("btnSwarmSync").addEventListener("click", async () => {
+      const btn = document.getElementById("btnSwarmSync");
+      btn.disabled = true;
+      try {
+        const res = await api("/api/swarm/sync", { method: "POST" });
+        const count = res && typeof res.fetched === "number" ? res.fetched : 0;
+        toast("Swarm sync complete (" + count + " fetched)");
+        await refreshContacts();
+        if (state.selectedPeerId) await refreshMessages(state.selectedPeerId, false);
+        await refreshStatus();
+      } catch (err) {
+        toast("Swarm sync failed: " + err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+
+  // =========================================================================
+  // Boot
+  // =========================================================================
+  async function init() {
+    bindEvents();
+    connectSse();
+    await Promise.all([
+      refreshStatus(),
+      refreshContacts(),
+      refreshTransfers(),
+      refreshDrops()
+    ]);
+    // Periodic gentle status poll for LAN peers / RTT freshness
+    setInterval(refreshStatus, 15000);
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

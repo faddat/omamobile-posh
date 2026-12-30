@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# NetworkManager dispatcher hook: notify running omesh daemons to immediately
+# re-probe QUIC paths and Iroh relays after Wi-Fi / 5G / VPN transitions.
+
+IFACE="${1:-}"
+ACTION="${2:-}"
+
+case "$ACTION" in
+  up|down|connectivity-change|dhcp4-change|dhcp6-change)
+    pkill -HUP -x omesh 2>/dev/null || true
+    ;;
+esac
+exit 0

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Service
+X-KDE-ServiceTypes=KonqPopupMenu/Plugin
+MimeType=application/octet-stream;all/allfiles;
+Actions=SendViaOmamobileIroh;
+X-KDE-Priority=TopLevel
+
+[Desktop Action SendViaOmamobileIroh]
+Name=Send File via Omamobile Iroh
+Comment=Share selected file(s) directly over encrypted Iroh P2P mesh
+Icon=org.omamobile.Chat
+Exec=omesh send-file %F

@@ -1,0 +1,52 @@
+{
+  "name": "omamobile-komodo",
+  "disks": [
+    {
+      "image": "$PAYLOAD_DIR/omamobile-aarch64-vm.raw",
+      "partitions": [],
+      "writable": true
+    }
+  ],
+  "sharedPath": [
+    {
+      "sharedPath": "/storage/emulated/0/Download",
+      "host_uid": 1000,
+      "host_gid": 1000,
+      "guest_uid": 1000,
+      "guest_gid": 1000,
+      "mask": 7,
+      "tag": "android_downloads",
+      "socket_path": "",
+      "socket_path_ready": false,
+      "app_domain": false
+    }
+  ],
+  "protected": false,
+  "cpu_topology": "match_host",
+  "platform_version": "~1.0",
+  "memory_mib": 4096,
+  "debuggable": true,
+  "console_out": true,
+  "console_input_device": "ttyS0",
+  "network": true,
+  "auto_memory_balloon": true,
+  "gpu": {
+    "backend": "virglrenderer",
+    "context_types": [
+      "virgl",
+      "virgl2",
+      "venus"
+    ]
+  },
+  "display": {
+    "width": 1344,
+    "height": 2992,
+    "dpi": 486,
+    "refresh_rate": 60
+  },
+  "audio": {
+    "speaker": true,
+    "microphone": true
+  },
+  "extra_kernel_cmdline": "root=LABEL=OMAMOBILE_ROOT rw console=hvc0"
+}

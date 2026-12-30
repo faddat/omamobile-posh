@@ -1,0 +1,55 @@
+# Phosh Mobile (aarch64 — Pixel 8a akita, Pixel 9 Pro XL komodo, ARM64 VirtIO VM)
+# Base selector notes:
+#   --base manjaro : Uses Manjaro ARM repositories (manjaro-arm-phosh defaults, stable mobile stack)
+#   --base arch    : Uses Arch Linux ARM + DanctNIX/Omamobile mobile overlay for Phosh packages
+
+# Core system & networking
+base
+systemd
+networkmanager
+modemmanager
+bluez
+bluez-utils
+openssh
+cryptsetup
+fscrypt
+sudo
+polkit
+dbus-broker
+
+# Phosh Wayland mobile shell & compositor
+phosh
+phoc
+squeekboard
+phosh-mobile-settings
+feedbackd
+xdg-desktop-portal-gtk
+xdg-desktop-portal-gnome
+
+# GNOME mobile suite
+gnome-calls
+chatty
+nautilus
+kgx
+gnome-control-center
+gnome-software
+epiphany
+
+# Graphics & VirtIO/Mali acceleration
+mesa
+vulkan-virtio
+vulkan-panfrost
+vulkan-icd-loader
+wayland
+
+# Audio & multimedia
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Omamobile encrypted mesh & swarm daemon
+omesh
+libnotify
+curl
+jq

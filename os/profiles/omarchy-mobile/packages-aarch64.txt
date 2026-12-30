@@ -1,0 +1,58 @@
+# Omarchy Mobile (aarch64 — Pixel 8a akita, Pixel 9 Pro XL komodo, ARM64 VirtIO VM)
+# Base Arch Linux ARM + pkgs.omarchy.org + pkgs.omamobile.org
+
+# Core system & networking
+base
+systemd
+networkmanager
+iwd
+bluez
+bluez-utils
+openssh
+cryptsetup
+fscrypt
+sudo
+polkit
+dbus-broker
+
+# Wayland compositor & mobile shell (Omarchy / Omamobile)
+hyprland
+quickshell
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+squeekboard
+wvkbd
+hyprlock
+hypridle
+wl-clipboard
+grim
+slurp
+mako
+
+# Graphics & VirtIO/Mali acceleration
+mesa
+vulkan-virtio
+vulkan-panfrost
+vulkan-icd-loader
+wayland
+qt6-wayland
+
+# Audio & multimedia
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Mobile apps & Omarchy aesthetic
+ghostty
+nautilus
+firefox
+omarchy-themes
+ttf-jetbrains-mono-nerd
+noto-fonts
+noto-fonts-emoji
+
+# Omamobile encrypted mesh & swarm daemon
+omesh
+curl
+jq

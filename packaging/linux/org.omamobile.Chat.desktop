@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Omamobile Chat
+GenericName=Encrypted P2P Mesh Messenger
+Comment=Post-quantum Iroh P2P messaging and file drop for Omamobile and Phosh
+Exec=omesh ui %u
+Icon=org.omamobile.Chat
+Terminal=false
+Categories=Network;Chat;InstantMessaging;
+Keywords=iroh;mesh;p2p;chat;omamobile;session;encrypted;
+MimeType=x-scheme-handler/omesh;
+StartupNotify=true
+StartupWMClass=omamobile-chat
+X-Purism-FormFactor=Workstation;Mobile;

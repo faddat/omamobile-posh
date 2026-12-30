@@ -1,0 +1,22 @@
+[Unit]
+Description=Omamobile Iroh P2P Mesh Daemon (omesh)
+Documentation=https://github.com/faddat/omamobile-posh
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/omesh up --bind 127.0.0.1:7474
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3s
+Environment=RUST_LOG=info
+
+# Sandboxing & least privilege
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ReadWritePaths=%h/.local/share/omesh %h/.config/omesh %h/.cache/omesh
+
+[Install]
+WantedBy=default.target

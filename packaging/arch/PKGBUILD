@@ -1,0 +1,79 @@
+# Maintainer: Omamobile Contributors <maintainers@omamobile.org>
+pkgname=omamobile-omesh
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Post-quantum Iroh P2P mesh daemon and Session-style messenger for Omamobile and Phosh"
+arch=('aarch64' 'x86_64')
+url="https://github.com/faddat/omamobile-posh"
+license=('MIT' 'Apache-2.0')
+depends=('glibc' 'gcc-libs')
+makedepends=('cargo' 'rust>=1.91')
+optdepends=(
+  'networkmanager: automatic mesh re-probe on Wi-Fi/cellular handoff'
+  'bluez: Bluetooth LE non-IP transport bridge'
+  'xdg-utils: open Omamobile Chat web UI from desktop launcher'
+)
+backup=('etc/sysctl.d/90-omamobile-iroh.conf')
+source=("git+${url}.git#tag=v${pkgver}")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "${srcdir}/omamobile-posh"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "${srcdir}/omamobile-posh"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo build --frozen --release --bin omesh
+}
+
+check() {
+  cd "${srcdir}/omamobile-posh"
+  export RUSTUP_TOOLCHAIN=stable
+  export CARGO_TARGET_DIR=target
+  cargo test --frozen --workspace
+}
+
+package() {
+  cd "${srcdir}/omamobile-posh"
+
+  # 1. Binary
+  install -Dm755 "target/release/omesh" "${pkgdir}/usr/bin/omesh"
+
+  # 2. Desktop entry & file-manager context action
+  install -Dm644 "packaging/linux/org.omamobile.Chat.desktop" \
+    "${pkgdir}/usr/share/applications/org.omamobile.Chat.desktop"
+  install -Dm644 "packaging/linux/omesh-send-action.desktop" \
+    "${pkgdir}/usr/share/kio/servicemenus/omesh-send-action.desktop"
+
+  # 3. systemd user unit (rewritten to /usr/bin/omesh) & system template unit
+  install -d "${pkgdir}/usr/lib/systemd/user" "${pkgdir}/usr/lib/systemd/system"
+  sed 's|%h/.local/bin/omesh|/usr/bin/omesh|g' \
+    "packaging/linux/omesh-user.service" \
+    > "${pkgdir}/usr/lib/systemd/user/omesh.service"
+  chmod 0644 "${pkgdir}/usr/lib/systemd/user/omesh.service"
+  install -Dm644 "packaging/arch/omesh@.service" \
+    "${pkgdir}/usr/lib/systemd/system/omesh@.service"
+
+  # 4. Kernel sysctl tuning for QUIC/Iroh UDP socket buffers
+  install -Dm644 "packaging/arch/90-omamobile-iroh.conf" \
+    "${pkgdir}/usr/lib/sysctl.d/90-omamobile-iroh.conf"
+
+  # 5. udev rules for non-IP mesh transport bridges (LoRa/serial/USB)
+  install -Dm644 "packaging/arch/90-omamobile-mesh.rules" \
+    "${pkgdir}/usr/lib/udev/rules.d/90-omamobile-mesh.rules"
+
+  # 6. NetworkManager dispatcher hook for fast Wi-Fi <-> cellular handoff
+  install -Dm755 "packaging/arch/90-omesh-netwatch" \
+    "${pkgdir}/usr/lib/NetworkManager/dispatcher.d/90-omesh-netwatch"
+
+  # 7. License files if present
+  for lic in LICENSE LICENSE-MIT LICENSE-APACHE; do
+    if [[ -f "$lic" ]]; then
+      install -Dm644 "$lic" "${pkgdir}/usr/share/licenses/${pkgname}/${lic}"
+    fi
+  done
+}

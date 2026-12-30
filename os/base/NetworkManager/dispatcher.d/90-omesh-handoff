@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# NetworkManager dispatcher hook for instant Omamobile transport handoff.
+# Installed to /etc/NetworkManager/dispatcher.d/90-omesh-handoff (0755).
+#
+# Signals omesh on interface or connectivity transitions so Iroh QUIC can
+# immediately re-probe transports (USB-C NCM -> Wi-Fi LAN -> Relay -> Swarm)
+# and trigger connection migration without waiting for idle timeouts.
+
+set -euo pipefail
+
+IFACE="${1:-}"
+ACTION="${2:-}"
+SOCKET_PATH="${OMESH_SOCKET:-/run/omesh/meshd.sock}"
+OMESH_BIN="${OMESH_BIN:-/usr/bin/omesh}"
+
+case "${ACTION}" in
+    up|down|connectivity-change|dhcp4-change|dhcp6-change|vpn-up|vpn-down)
+        ;;
+    *)
+        exit 0
+        ;;
+esac
+
+# Nothing to signal if the mesh daemon socket is not up yet.
+if [[ ! -S "${SOCKET_PATH}" ]]; then
+    exit 0
+fi
+
+# Prefer the native omesh CLI when present; fall back to HTTP over UDS.
+if [[ -x "${OMESH_BIN}" ]]; then
+    "${OMESH_BIN}" handoff \
+        --socket "${SOCKET_PATH}" \
+        --iface "${IFACE:-none}" \
+        --event "${ACTION}" \
+        >/dev/null 2>&1 || true
+elif command -v curl >/dev/null 2>&1; then
+    PAYLOAD="{\"iface\":\"${IFACE:-none}\",\"event\":\"${ACTION}\"}"
+    curl --silent --show-error --max-time 2 \
+        --unix-socket "${SOCKET_PATH}" \
+        -H "Content-Type: application/json" \
+        -X POST \
+        -d "${PAYLOAD}" \
+        "http://localhost/v1/transport/handoff" \
+        >/dev/null 2>&1 || true
+fi
+
+exit 0

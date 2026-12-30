@@ -1,0 +1,56 @@
+# Phosh Mobile (x86_64 — QEMU/KVM VirtIO VM development & testing)
+# Base selector notes:
+#   --base arch    : Arch Linux x86_64 (default for x86_64 VM builds)
+#   --base manjaro : Manjaro x86_64 repositories
+
+# Core system & networking
+base
+systemd
+linux
+networkmanager
+modemmanager
+bluez
+bluez-utils
+openssh
+cryptsetup
+fscrypt
+sudo
+polkit
+dbus-broker
+efibootmgr
+grub
+
+# Phosh Wayland mobile shell & compositor
+phosh
+phoc
+squeekboard
+phosh-mobile-settings
+feedbackd
+xdg-desktop-portal-gtk
+xdg-desktop-portal-gnome
+
+# GNOME mobile suite
+gnome-calls
+chatty
+nautilus
+kgx
+gnome-control-center
+epiphany
+
+# Graphics & VirtIO GPU acceleration
+mesa
+vulkan-virtio
+vulkan-icd-loader
+wayland
+
+# Audio & multimedia
+pipewire
+pipewire-pulse
+pipewire-alsa
+wireplumber
+
+# Omamobile encrypted mesh & swarm daemon
+omesh
+libnotify
+curl
+jq

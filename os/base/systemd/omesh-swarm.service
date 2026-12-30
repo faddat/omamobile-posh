@@ -1,0 +1,41 @@
+[Unit]
+Description=Omamobile Blind Swarm Mailbox Node
+Documentation=https://github.com/faddat/omamobile-posh
+After=network-online.target omeshd.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=omesh
+Group=omesh
+ExecStart=/usr/bin/omesh swarm-node --data-dir /var/lib/omesh-swarm
+Restart=always
+RestartSec=5
+TimeoutStopSec=20
+
+# Persistent encrypted/opaque swarm mailbox store
+StateDirectory=omesh-swarm
+StateDirectoryMode=0700
+
+# Strict sandboxing (blind store-and-forward node needs no devices or host access)
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+MemoryDenyWriteExecute=yes
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

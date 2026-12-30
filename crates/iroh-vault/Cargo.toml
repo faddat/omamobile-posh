@@ -1,0 +1,17 @@
+[package]
+name = "iroh-vault"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Encrypted-at-rest local key-value and blob vault using ChaCha20-Poly1305 and PBKDF2-HMAC-SHA256"
+
+[dependencies]
+base64.workspace = true
+blake3.workspace = true
+getrandom.workspace = true
+libc.workspace = true
+ring.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+zeroize.workspace = true

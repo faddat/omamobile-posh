@@ -1,0 +1,26 @@
+# Omamobile radio & USB-C peer-to-peer transport udev rules
+# Installed to /etc/udev/rules.d/90-omesh-radios.rules
+
+# Silicon Labs CP210x USB-to-UART bridge (Meshtastic T-Beam / Heltec / generic LoRa)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="10c4", ATTRS{idProduct}=="ea60", \
+    GROUP="omesh", MODE="0660", TAG+="uaccess", ENV{OMESH_RADIO_KIND}="lora-serial", \
+    SYMLINK+="omesh-lora-%k"
+
+# QinHeng Electronics CH340/CH341 USB-to-UART bridge (Meshtastic / LoRa dongles)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1a86", ATTRS{idProduct}=="7523", \
+    GROUP="omesh", MODE="0660", TAG+="uaccess", ENV{OMESH_RADIO_KIND}="lora-serial", \
+    SYMLINK+="omesh-lora-%k"
+
+# Adafruit / RAK Wireless WisBlock nRF52840 native USB CDC-ACM radios
+SUBSYSTEM=="tty", ATTRS{idVendor}=="239a", \
+    GROUP="omesh", MODE="0660", TAG+="uaccess", ENV{OMESH_RADIO_KIND}="lora-nrf52", \
+    SYMLINK+="omesh-lora-%k"
+
+# Espressif ESP32-S3 USB Serial/JTAG controller (Meshtastic T-Deck / Heltec V3 / S3 nodes)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="303a", ATTRS{idProduct}=="1001", \
+    GROUP="omesh", MODE="0660", TAG+="uaccess", ENV{OMESH_RADIO_KIND}="lora-esp32s3", \
+    SYMLINK+="omesh-lora-%k"
+
+# USB-C CDC-NCM peer-to-peer direct mesh links (host and peripheral roles)
+SUBSYSTEM=="net", DRIVERS=="cdc_ncm", ENV{OMESH_USB_NCM}="1"
+SUBSYSTEM=="net", KERNEL=="usb[0-9]*", ATTRS{idVendor}=="1d6b", ENV{OMESH_USB_NCM}="1"

@@ -1,0 +1,44 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/iroh-vault",
+    "crates/iroh-swarm",
+    "crates/iroh-transport",
+    "crates/iroh-meshd",
+    "crates/omesh-cli",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/faddat/omamobile-posh"
+
+[workspace.dependencies]
+base64 = "0.22"
+blake3 = "1.8"
+bytes = "1"
+curve25519-dalek = "5"
+ed25519-dalek = "3"
+getrandom = "0.4"
+http = "1"
+http-body-util = "0.1"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "http1", "server"] }
+iroh = { version = "1.7.0", default-features = false, features = ["tls-ring-ml-kem"] }
+libc = "0.2"
+ring = "0.17"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+socket2 = "0.6"
+tokio = { version = "1", features = ["full"] }
+tokio-stream = "0.1"
+url = "2"
+zeroize = { version = "1", features = ["derive"] }
+
+iroh-vault = { path = "crates/iroh-vault" }
+iroh-swarm = { path = "crates/iroh-swarm" }
+iroh-transport = { path = "crates/iroh-transport" }
+iroh-meshd = { path = "crates/iroh-meshd" }
